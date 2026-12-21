@@ -11,6 +11,8 @@ import { LoadingState } from '../../components/common/LoadingState';
 import { ErrorBanner } from '../../components/common/ErrorBanner';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
+import { Pagination } from '../../components/common/Pagination';
+import { AuthenticatedImage } from '../../components/common/AuthenticatedImage';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { itemService } from '../../services/itemService';
@@ -27,6 +29,10 @@ export function ItemsListPage() {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('ALL');
   const [status, setStatus] = useState('ALL');
+  const [sortBy, setSortBy] = useState('updatedAt');
+  const [page, setPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -38,14 +44,24 @@ export function ItemsListPage() {
     setLoading(true);
     setError('');
     try {
-      const data = await itemService.getItems(user.id, { search, category, status });
-      setItems(data);
+      const data = await itemService.getItems(user.id, {
+        search,
+        category,
+        status,
+        page,
+        size: 9,
+        sortBy,
+        sortDir: sortBy === 'name' ? 'asc' : 'desc',
+      });
+      setItems(Array.isArray(data) ? data : data?.content || []);
+      setTotalPages(data?.totalPages ?? 0);
+      setTotalElements(data?.totalElements ?? (Array.isArray(data) ? data.length : 0));
     } catch (err) {
       setError(extractApiError(err, 'Failed to load digital items.'));
     } finally {
       setLoading(false);
     }
-  }, [user?.id, search, category, status]);
+  }, [user?.id, search, category, status, page, sortBy]);
 
   useEffect(() => {
     loadItems();
@@ -89,33 +105,57 @@ export function ItemsListPage() {
       {/* Search & Filter Controls */}
       <Card className="mb-6 p-4">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-          <div className="md:col-span-6">
+          <div className="md:col-span-5">
             <Input
               icon={Search}
               placeholder="Search by name, brand, model, or asset ID..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(0);
+              }}
             />
           </div>
           <div className="md:col-span-3">
             <Select
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
+              onChange={(e) => {
+                setCategory(e.target.value);
+                setPage(0);
+              }}
               options={[
                 { value: 'ALL', label: 'All Categories' },
                 ...ITEM_CATEGORIES.map((c) => ({ value: c, label: c })),
               ]}
             />
           </div>
-          <div className="md:col-span-3">
+          <div className="md:col-span-2">
             <Select
               value={status}
-              onChange={(e) => setStatus(e.target.value)}
+              onChange={(e) => {
+                setStatus(e.target.value);
+                setPage(0);
+              }}
               options={[
                 { value: 'ALL', label: 'All Statuses' },
                 { value: ITEM_STATUSES.ACTIVE, label: 'Active' },
                 { value: ITEM_STATUSES.LOST, label: 'Lost Mode' },
                 { value: ITEM_STATUSES.RECOVERED, label: 'Recovered' },
+                { value: ITEM_STATUSES.ARCHIVED, label: 'Archived' },
+              ]}
+            />
+          </div>
+          <div className="md:col-span-2">
+            <Select
+              value={sortBy}
+              onChange={(e) => {
+                setSortBy(e.target.value);
+                setPage(0);
+              }}
+              options={[
+                { value: 'updatedAt', label: 'Recently Updated' },
+                { value: 'createdAt', label: 'Newest First' },
+                { value: 'name', label: 'Name (A-Z)' },
               ]}
             />
           </div>
@@ -143,6 +183,7 @@ export function ItemsListPage() {
                   setSearch('');
                   setCategory('ALL');
                   setStatus('ALL');
+                  setPage(0);
                 }}
               >
                 Reset Filters
@@ -155,21 +196,22 @@ export function ItemsListPage() {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          {items.map((item) => (
-            <Card key={item.id} className="p-0 overflow-hidden flex flex-col">
-              <div className="h-36 bg-[#0B0B0D] border-b border-[#C0C0C0]/10 relative overflow-hidden">
-                {item.imageUrl ? (
-                  <img
-                    src={item.imageUrl}
-                    alt={item.name}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="h-full flex items-center justify-center text-[#8B8B93] text-xs">
-                    No Image Attached
-                  </div>
-                )}
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            {items.map((item) => (
+              <Card key={item.id} className="p-0 overflow-hidden flex flex-col">
+                <div className="h-36 bg-[#0B0B0D] border-b border-[#C0C0C0]/10 relative overflow-hidden">
+                  {item.imageUrl ? (
+                    <AuthenticatedImage
+                      src={item.imageUrl}
+                      alt={item.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="h-full flex items-center justify-center text-[#8B8B93] text-xs">
+                      No Image Attached
+                    </div>
+                  )}
                 <div className="absolute top-3 right-3">
                   <ItemStatusBadge status={item.status} />
                 </div>
@@ -238,7 +280,14 @@ export function ItemsListPage() {
               </div>
             </Card>
           ))}
-        </div>
+          </div>
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            totalElements={totalElements}
+            onPageChange={setPage}
+          />
+        </>
       )}
 
       <ConfirmDialog

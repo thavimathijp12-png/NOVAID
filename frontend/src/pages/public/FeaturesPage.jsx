@@ -80,7 +80,7 @@ export function FeaturesPage() {
             Every module in NOVAID is built around security, clarity, and reliable item return.
           </p>
         </div>
-        <Button onClick={() => navigate('/recover/nvq_8f4a9c2e71b04d3a92e1')} variant="secondary">
+        <Button onClick={() => navigate('/qr-demo')} variant="secondary">
           Inspect Live QR Demo
         </Button>
       </div>

@@ -15,8 +15,8 @@ export function AppLayout() {
   const refreshUnread = useCallback(async () => {
     if (!user?.id) return;
     try {
-      const list = await notificationService.getNotifications(user.id);
-      setUnreadCount(list.filter((n) => !n.read).length);
+      const data = await notificationService.getUnreadCount(user.id);
+      setUnreadCount(Number(data?.unreadCount || 0));
     } catch {
       // ignore silent badge failure
     }

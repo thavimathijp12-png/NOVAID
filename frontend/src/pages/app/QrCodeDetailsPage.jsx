@@ -23,6 +23,7 @@ import { useToast } from '../../context/ToastContext';
 import { itemService } from '../../services/itemService';
 import { extractApiError } from '../../api/axiosClient';
 import { getPublicRecoveryUrl } from '../../utils/formatters';
+import { isMockMode } from '../../config/env';
 
 export function QrCodeDetailsPage() {
   const { id } = useParams();
@@ -56,7 +57,7 @@ export function QrCodeDetailsPage() {
   if (loading) return <LoadingState message="Loading QR identity..." rows={3} />;
   if (error) return <ErrorBanner message={error} onRetry={loadQr} />;
 
-  const recoveryUrl = getPublicRecoveryUrl(qrData.publicToken);
+  const recoveryUrl = qrData.recoveryUrl || getPublicRecoveryUrl(qrData.publicToken);
   const svgElementId = `novaid-qr-${qrData.itemId}`;
 
   const handleCopyUrl = async () => {
@@ -76,7 +77,31 @@ export function QrCodeDetailsPage() {
     }
   };
 
-  const handleDownloadQr = () => {
+  const handleDownloadQr = async () => {
+    if (!isMockMode()) {
+      try {
+        const blob = await itemService.downloadQrImage(qrData.itemId, 320);
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${qrData.uniqueItemCode}-qr.png`;
+        link.click();
+        URL.revokeObjectURL(url);
+        showToast({
+          type: 'success',
+          title: 'QR Downloaded',
+          message: `Saved ${qrData.uniqueItemCode}-qr.png`,
+        });
+      } catch (err) {
+        showToast({
+          type: 'error',
+          title: 'Download Failed',
+          message: extractApiError(err, 'Could not download QR image.'),
+        });
+      }
+      return;
+    }
+
     if (qrData.qrImageUrl) {
       const link = document.createElement('a');
       link.href = qrData.qrImageUrl;
@@ -112,7 +137,7 @@ export function QrCodeDetailsPage() {
     setRegenerating(true);
     try {
       const updated = await itemService.regenerateQrToken(user.id, qrData.itemId);
-      setQrData((prev) => ({ ...prev, publicToken: updated.publicToken }));
+      setQrData((prev) => ({ ...prev, ...updated }));
       setConfirmRegen(false);
       showToast({
         type: 'success',

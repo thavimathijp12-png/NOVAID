@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ShieldCheck,
   AlertTriangle,
@@ -9,6 +9,7 @@ import {
   MessageSquare,
   Send,
   Lock,
+  Search,
 } from 'lucide-react';
 import { Card } from '../../components/common/Card';
 import { Input } from '../../components/common/Input';
@@ -22,16 +23,37 @@ import { validateRecoveryRequestForm } from '../../utils/validators';
 import { extractApiError } from '../../api/axiosClient';
 import { formatDateTime } from '../../utils/formatters';
 
-export function PublicQrFinderPage() {
-  const { publicToken } = useParams();
+const DEMO_SAMPLE_ITEM = {
+  publicToken: 'demo_preview',
+  uniqueItemCode: 'NVD-LP-849201',
+  itemName: 'MacBook Pro 14" M3',
+  category: 'Laptops',
+  brand: 'Apple',
+  model: 'Space Black 2024',
+  description:
+    'Workstation laptop inside dark charcoal protective sleeve. Asset tag affixed inside lid.',
+  imageUrl: null,
+  status: 'LOST',
+  lostModeActive: true,
+  lostAt: '2026-12-20T14:30:00Z',
+  lostMessage:
+    'Sample Lost Mode note: Left near Terminal 2 Gate B14. Please hand in to airport concierge or submit this demo form.',
+  ownerAlias: 'Verified NOVAID Owner',
+};
 
-  const [item, setItem] = useState(null);
-  const [loading, setLoading] = useState(true);
+export function PublicQrFinderPage({ demoMode = false }) {
+  const { publicToken } = useParams();
+  const navigate = useNavigate();
+
+  const [item, setItem] = useState(demoMode ? DEMO_SAMPLE_ITEM : null);
+  const [loading, setLoading] = useState(!demoMode);
   const [loadError, setLoadError] = useState('');
+  const [lookupToken, setLookupToken] = useState('');
 
   const [form, setForm] = useState({
     finderName: '',
-    finderContact: '',
+    finderEmail: '',
+    finderPhone: '',
     foundLocation: '',
     message: '',
   });
@@ -41,17 +63,26 @@ export function PublicQrFinderPage() {
   const [receipt, setReceipt] = useState(null);
 
   const loadItem = useCallback(async () => {
-    setLoading(true);
-    setLoadError('');
     setReceipt(null);
     setSubmitError('');
     setFieldErrors({});
     setForm({
       finderName: '',
-      finderContact: '',
+      finderEmail: '',
+      finderPhone: '',
       foundLocation: '',
       message: '',
     });
+
+    if (demoMode) {
+      setItem(DEMO_SAMPLE_ITEM);
+      setLoadError('');
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setLoadError('');
     try {
       const data = await recoveryService.getPublicQrInfo(publicToken);
       setItem(data);
@@ -60,7 +91,7 @@ export function PublicQrFinderPage() {
     } finally {
       setLoading(false);
     }
-  }, [publicToken]);
+  }, [publicToken, demoMode]);
 
   useEffect(() => {
     loadItem();
@@ -73,6 +104,20 @@ export function PublicQrFinderPage() {
     }
   };
 
+  const handleTokenLookup = (e) => {
+    e.preventDefault();
+    const raw = lookupToken.trim();
+    if (!raw) return;
+    const tokenPart = raw.includes('/recover/')
+      ? raw.split('/recover/').pop().split(/[?#]/)[0]
+      : raw.includes('/find/')
+        ? raw.split('/find/').pop().split(/[?#]/)[0]
+        : raw;
+    if (tokenPart) {
+      navigate(`/recover/${encodeURIComponent(tokenPart)}`);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitError('');
@@ -80,13 +125,25 @@ export function PublicQrFinderPage() {
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
+    if (demoMode) {
+      setReceipt({
+        requestId: 'DEMO-PREVIEW',
+        itemName: DEMO_SAMPLE_ITEM.itemName,
+        status: 'PENDING',
+        submittedAt: new Date().toISOString(),
+        isDemo: true,
+      });
+      return;
+    }
+
     setSubmitting(true);
     try {
       const result = await recoveryService.submitPublicRequest({
         publicToken,
         finderName: form.finderName.trim(),
-        finderContact: form.finderContact.trim(),
-        foundLocation: form.foundLocation.trim(),
+        finderEmail: form.finderEmail.trim(),
+        finderPhone: form.finderPhone.trim() || undefined,
+        foundLocation: form.foundLocation.trim() || undefined,
         message: form.message.trim(),
       });
       setReceipt(result);
@@ -121,6 +178,34 @@ export function PublicQrFinderPage() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+      {demoMode && (
+        <div className="p-4 rounded-xl bg-[#10131B] border border-amber-500/30 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <p className="text-xs font-mono uppercase tracking-wider text-amber-300">
+              Interactive Public QR Demo Preview
+            </p>
+            <p className="text-xs text-[#8B8B93]">
+              Previewing sample asset <span className="font-mono text-[#E5E7EB]">NVD-LP-849201</span>{' '}
+              without querying or writing to the database. Enter a registered QR token below to
+              open a live item.
+            </p>
+          </div>
+          <form onSubmit={handleTokenLookup} className="flex items-center gap-2 shrink-0">
+            <input
+              type="text"
+              value={lookupToken}
+              onChange={(e) => setLookupToken(e.target.value)}
+              placeholder="Paste live nvq_... token"
+              aria-label="Lookup live QR token"
+              className="px-3 py-1.5 rounded-lg bg-[#0B0B0D] border border-[#C0C0C0]/20 text-xs text-white placeholder-[#8B8B93] focus:outline-none focus:border-[#C0C0C0]/50 w-52"
+            />
+            <Button type="submit" variant="secondary" size="sm" icon={Search}>
+              Open Live QR
+            </Button>
+          </form>
+        </div>
+      )}
+
       {/* Privacy Banner */}
       <div className="p-4 rounded-xl bg-[#10131B] border border-[#C0C0C0]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-start gap-3">
@@ -153,6 +238,11 @@ export function PublicQrFinderPage() {
               {item.lostMessage ||
                 'The owner is actively looking for this belonging. Please submit a recovery request below to coordinate a safe return.'}
             </p>
+            {item.lostAt && (
+              <p className="text-[11px] text-rose-300/75">
+                Reported lost: {formatDateTime(item.lostAt)}
+              </p>
+            )}
           </div>
         </div>
       )}
@@ -213,11 +303,25 @@ export function PublicQrFinderPage() {
                 </div>
                 <div>
                   <h2 className="text-lg font-semibold text-white">
-                    Recovery Request Sent Securely
+                    {receipt.isDemo
+                      ? 'Demo Recovery Form Verified'
+                      : 'Recovery Request Sent Securely'}
                   </h2>
                   <p className="text-sm text-[#8B8B93] mt-1">
-                    Thank you for helping return <strong className="text-white">{receipt.itemName}</strong>.
-                    The verified owner has been notified inside NOVAID.
+                    {receipt.isDemo ? (
+                      <>
+                        Sample submission previewed for{' '}
+                        <strong className="text-white">{receipt.itemName}</strong>. Register an item
+                        or open a live <span className="font-mono">nvq_</span> QR link to submit
+                        real recovery alerts.
+                      </>
+                    ) : (
+                      <>
+                        Thank you for helping return{' '}
+                        <strong className="text-white">{receipt.itemName}</strong>. The verified
+                        owner has been notified inside NOVAID.
+                      </>
+                    )}
                   </p>
                 </div>
               </div>
@@ -244,7 +348,8 @@ export function PublicQrFinderPage() {
                     setReceipt(null);
                     setForm({
                       finderName: '',
-                      finderContact: '',
+                      finderEmail: '',
+                      finderPhone: '',
                       foundLocation: '',
                       message: '',
                     });
@@ -285,27 +390,37 @@ export function PublicQrFinderPage() {
                     required
                   />
                   <Input
-                    label="Safe Contact Method"
-                    name="finderContact"
+                    label="Contact Email"
+                    name="finderEmail"
+                    type="email"
                     icon={MessageSquare}
-                    placeholder="Email, phone, or concierge desk"
-                    value={form.finderContact}
-                    onChange={(e) => handleField('finderContact', e.target.value)}
-                    error={fieldErrors.finderContact}
+                    placeholder="finder@example.com"
+                    value={form.finderEmail}
+                    onChange={(e) => handleField('finderEmail', e.target.value)}
+                    error={fieldErrors.finderEmail}
                     required
                   />
                 </div>
 
-                <Input
-                  label="Where Was It Found?"
-                  name="foundLocation"
-                  icon={MapPin}
-                  placeholder="e.g., SFO Terminal 2 Gate B14 or Civic Center Front Desk"
-                  value={form.foundLocation}
-                  onChange={(e) => handleField('foundLocation', e.target.value)}
-                  error={fieldErrors.foundLocation}
-                  required
-                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Input
+                    label="Phone / Desk Note (Optional)"
+                    name="finderPhone"
+                    placeholder="e.g., +1 415 555 0188"
+                    value={form.finderPhone}
+                    onChange={(e) => handleField('finderPhone', e.target.value)}
+                    error={fieldErrors.finderPhone}
+                  />
+                  <Input
+                    label="Where Was It Found? (Optional)"
+                    name="foundLocation"
+                    icon={MapPin}
+                    placeholder="e.g., SFO Terminal 2 Gate B14"
+                    value={form.foundLocation}
+                    onChange={(e) => handleField('foundLocation', e.target.value)}
+                    error={fieldErrors.foundLocation}
+                  />
+                </div>
 
                 <Textarea
                   label="Recovery Message & Handoff Details"

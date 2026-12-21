@@ -9,12 +9,14 @@ import { Textarea } from '../../components/common/Textarea';
 import { Button } from '../../components/common/Button';
 import { ErrorBanner } from '../../components/common/ErrorBanner';
 import { LoadingState } from '../../components/common/LoadingState';
+import { AuthenticatedImage } from '../../components/common/AuthenticatedImage';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { itemService } from '../../services/itemService';
 import { ITEM_CATEGORIES } from '../../constants/domain';
 import { validateImageFile, validateItemForm } from '../../utils/validators';
 import { extractApiError } from '../../api/axiosClient';
+import { isMockMode } from '../../config/env';
 
 export function ItemFormPage() {
   const { id } = useParams();
@@ -35,6 +37,7 @@ export function ItemFormPage() {
   };
 
   const [form, setForm] = useState(initialFormState);
+  const [selectedFile, setSelectedFile] = useState(null);
   const [errors, setErrors] = useState({});
   const [imageError, setImageError] = useState('');
   const [loadingInitial, setLoadingInitial] = useState(isEdit);
@@ -53,6 +56,7 @@ export function ItemFormPage() {
         showPublicDescription: true,
         lostMessage: '',
       });
+      setSelectedFile(null);
       setErrors({});
       setImageError('');
       setSubmitError('');
@@ -77,6 +81,7 @@ export function ItemFormPage() {
           showPublicDescription: item.showPublicDescription !== false,
           lostMessage: item.lostMessage || '',
         });
+        setSelectedFile(null);
       } catch (err) {
         if (active) setSubmitError(extractApiError(err, 'Failed to load item for editing.'));
       } finally {
@@ -102,6 +107,7 @@ export function ItemFormPage() {
       setImageError(validationError);
       return;
     }
+    setSelectedFile(file);
     const reader = new FileReader();
     reader.onload = () => {
       updateField('imageUrl', String(reader.result || ''));
@@ -118,8 +124,15 @@ export function ItemFormPage() {
 
     setSubmitting(true);
     try {
+      const apiPayload = {
+        ...form,
+        imageUrl: !isMockMode() && selectedFile ? null : form.imageUrl,
+      };
       if (isEdit) {
-        const updated = await itemService.updateItem(user.id, id, form);
+        let updated = await itemService.updateItem(user.id, id, apiPayload);
+        if (!isMockMode() && selectedFile) {
+          updated = await itemService.uploadItemImage(updated.id, selectedFile);
+        }
         showToast({
           type: 'success',
           title: 'Item Updated',
@@ -127,7 +140,10 @@ export function ItemFormPage() {
         });
         navigate(`/items/${updated.id}`);
       } else {
-        const created = await itemService.createItem(user.id, form);
+        let created = await itemService.createItem(user.id, apiPayload);
+        if (!isMockMode() && selectedFile) {
+          created = await itemService.uploadItemImage(created.id, selectedFile);
+        }
         showToast({
           type: 'success',
           title: 'Item Registered',
@@ -241,14 +257,17 @@ export function ItemFormPage() {
 
               {form.imageUrl && (
                 <div className="relative inline-flex items-center gap-3 p-2 rounded-lg bg-[#0B0B0D] border border-[#C0C0C0]/15">
-                  <img
+                  <AuthenticatedImage
                     src={form.imageUrl}
                     alt="Item preview"
                     className="h-12 w-16 object-cover rounded"
                   />
                   <button
                     type="button"
-                    onClick={() => updateField('imageUrl', '')}
+                    onClick={() => {
+                      setSelectedFile(null);
+                      updateField('imageUrl', '');
+                    }}
                     className="p-1 text-[#8B8B93] hover:text-white cursor-pointer"
                     aria-label="Remove image"
                   >

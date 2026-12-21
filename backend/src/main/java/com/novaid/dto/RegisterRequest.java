@@ -1,0 +1,32 @@
+package com.novaid.dto;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+public record RegisterRequest(
+        @NotBlank(message = "Full name is required.")
+        @Size(min = 2, max = 120, message = "Full name must be between 2 and 120 characters.")
+        String fullName,
+
+        @NotBlank(message = "Email is required.")
+        @Email(message = "Enter a valid email address.")
+        @Size(max = 180, message = "Email must not exceed 180 characters.")
+        String email,
+
+        @NotBlank(message = "Password is required.")
+        @Size(min = 8, max = 72, message = "Password must be between 8 and 72 characters.")
+        @Pattern(
+                regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).+$",
+                message = "Password must include uppercase, lowercase, and a number."
+        )
+        String password,
+
+        @Size(max = 30, message = "Phone must not exceed 30 characters.")
+        String phone,
+
+        @Size(max = 100, message = "City must not exceed 100 characters.")
+        String city
+) {
+}

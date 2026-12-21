@@ -49,6 +49,7 @@ export default function App() {
               <Route path="/features" element={<FeaturesPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
+              <Route path="/qr-demo" element={<PublicQrFinderPage demoMode />} />
               <Route path="/recover/:publicToken" element={<PublicQrFinderPage />} />
               <Route path="/find/:publicToken" element={<PublicQrFinderPage />} />
             </Route>

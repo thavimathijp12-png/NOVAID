@@ -36,7 +36,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  to="/recover/nvq_8f4a9c2e71b04d3a92e1"
+                  to="/qr-demo"
                   className="hover:text-white transition-colors"
                 >
                   Public QR Recovery Demo

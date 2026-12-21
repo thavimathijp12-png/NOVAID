@@ -18,6 +18,7 @@ import { LoadingState } from '../../components/common/LoadingState';
 import { ErrorBanner } from '../../components/common/ErrorBanner';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { QrCodePreview } from '../../components/common/QrCodePreview';
+import { AuthenticatedImage } from '../../components/common/AuthenticatedImage';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { itemService } from '../../services/itemService';
@@ -31,6 +32,7 @@ export function ItemDetailsPage() {
   const navigate = useNavigate();
 
   const [item, setItem] = useState(null);
+  const [qrDetails, setQrDetails] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -44,8 +46,12 @@ export function ItemDetailsPage() {
     setLoading(true);
     setError('');
     try {
-      const data = await itemService.getItemById(user.id, id);
+      const [data, qr] = await Promise.all([
+        itemService.getItemById(user.id, id),
+        itemService.getQrDetails(user.id, id).catch(() => null),
+      ]);
       setItem(data);
+      setQrDetails(qr);
       setLostMessage(data.lostMessage || '');
     } catch (err) {
       setError(extractApiError(err, 'Failed to load item details.'));
@@ -147,7 +153,7 @@ export function ItemDetailsPage() {
 
           {item.imageUrl && (
             <div className="rounded-lg overflow-hidden border border-[#C0C0C0]/12 bg-[#0B0B0D]">
-              <img src={item.imageUrl} alt={item.name} className="w-full h-56 object-cover" />
+              <AuthenticatedImage src={item.imageUrl} alt={item.name} className="w-full h-56 object-cover" />
             </div>
           )}
 
@@ -265,7 +271,11 @@ export function ItemDetailsPage() {
               }
             />
             <div className="flex items-center gap-4">
-              <QrCodePreview value={recoveryUrl} size={110} />
+              <QrCodePreview
+                value={qrDetails?.recoveryUrl || recoveryUrl}
+                qrImageUrl={qrDetails?.qrImageUrl}
+                size={110}
+              />
               <div className="min-w-0 space-y-2 text-xs">
                 <p className="text-[#8B8B93]">Token:</p>
                 <p className="font-mono text-[#E5E7EB] truncate">{item.publicToken}</p>

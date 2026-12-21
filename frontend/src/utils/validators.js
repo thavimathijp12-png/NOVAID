@@ -49,13 +49,13 @@ export function validateItemForm(values) {
 export function validateRecoveryRequestForm(values) {
   const errors = {};
   if (!values.finderName?.trim() || values.finderName.trim().length < 2) {
-    errors.finderName = 'Please enter your name or alias.';
+    errors.finderName = 'Please enter your name or alias (at least 2 characters).';
   }
-  if (!values.finderContact?.trim() || values.finderContact.trim().length < 5) {
-    errors.finderContact = 'Please provide a way for the owner to reply (email, phone, or safe pickup note).';
+  if (!isValidEmail(values.finderEmail)) {
+    errors.finderEmail = 'Please enter a valid contact email address.';
   }
-  if (!values.foundLocation?.trim() || values.foundLocation.trim().length < 3) {
-    errors.foundLocation = 'Please specify where the item was found.';
+  if (values.foundLocation && values.foundLocation.trim().length > 200) {
+    errors.foundLocation = 'Location must not exceed 200 characters.';
   }
   if (!values.message?.trim() || values.message.trim().length < 10) {
     errors.message = 'Please add a short message (at least 10 characters) about the item condition or handoff.';

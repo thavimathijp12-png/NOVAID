@@ -7,6 +7,7 @@ import {
 } from '../api/axiosClient';
 import { authService } from '../services/authService';
 import { ROLES } from '../constants/domain';
+import { isMockMode } from '../config/env';
 
 const AuthContext = createContext(null);
 
@@ -16,17 +17,50 @@ export function AuthProvider({ children }) {
   const [initializing, setInitializing] = useState(true);
 
   useEffect(() => {
-    const storedToken = getStoredToken();
-    const storedUser = getStoredSessionUser();
-    if (storedToken && storedUser) {
-      setToken(storedToken);
-      setUser(storedUser);
-    } else {
-      clearStoredAuth();
-      setToken(null);
-      setUser(null);
-    }
-    setInitializing(false);
+    let active = true;
+    const hydrateSession = async () => {
+      const storedToken = getStoredToken();
+      const storedUser = getStoredSessionUser();
+      if (!storedToken || !storedUser) {
+        clearStoredAuth();
+        if (active) {
+          setToken(null);
+          setUser(null);
+          setInitializing(false);
+        }
+        return;
+      }
+
+      if (isMockMode()) {
+        if (active) {
+          setToken(storedToken);
+          setUser(storedUser);
+          setInitializing(false);
+        }
+        return;
+      }
+
+      try {
+        const freshUser = await authService.getCurrentUser();
+        if (!active) return;
+        setStoredAuth(storedToken, freshUser);
+        setToken(storedToken);
+        setUser(freshUser);
+      } catch {
+        clearStoredAuth();
+        if (active) {
+          setToken(null);
+          setUser(null);
+        }
+      } finally {
+        if (active) setInitializing(false);
+      }
+    };
+
+    hydrateSession();
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {

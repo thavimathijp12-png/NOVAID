@@ -30,8 +30,8 @@ export function LostItemsPage() {
     setLoading(true);
     setError('');
     try {
-      const all = await itemService.getItems(user.id, { status: ITEM_STATUSES.LOST });
-      setItems(all);
+      const data = await itemService.getItems(user.id, { status: ITEM_STATUSES.LOST, size: 100 });
+      setItems(Array.isArray(data) ? data : data?.content || []);
     } catch (err) {
       setError(extractApiError(err, 'Unable to load lost items.'));
     } finally {

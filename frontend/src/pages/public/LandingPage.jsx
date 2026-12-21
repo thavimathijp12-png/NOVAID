@@ -89,7 +89,7 @@ export function LandingPage() {
                   variant="secondary"
                   size="lg"
                   icon={ScanLine}
-                  onClick={() => navigate('/recover/nvq_8f4a9c2e71b04d3a92e1')}
+                  onClick={() => navigate('/qr-demo')}
                 >
                   Try Public QR Finder
                 </Button>
@@ -133,7 +133,7 @@ export function LandingPage() {
                       revealing owner identity.
                     </p>
                     <Link
-                      to="/recover/nvq_8f4a9c2e71b04d3a92e1"
+                      to="/qr-demo"
                       className="inline-flex items-center gap-1.5 text-xs font-medium text-[#E5E7EB] hover:text-white pt-1"
                     >
                       Open Finder View

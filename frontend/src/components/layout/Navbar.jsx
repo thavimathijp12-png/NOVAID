@@ -46,7 +46,7 @@ export function Navbar() {
           <NavLink to="/about" className={navLinkClass}>
             About NOVAID
           </NavLink>
-          <NavLink to="/recover/nvq_8f4a9c2e71b04d3a92e1" className={navLinkClass}>
+          <NavLink to="/qr-demo" className={navLinkClass}>
             QR Finder Demo
           </NavLink>
         </nav>
@@ -110,7 +110,7 @@ export function Navbar() {
               About NOVAID
             </NavLink>
             <NavLink
-              to="/recover/nvq_8f4a9c2e71b04d3a92e1"
+              to="/qr-demo"
               className={navLinkClass}
               onClick={() => setMobileOpen(false)}
             >

@@ -11,9 +11,9 @@ export function ToastProvider({ children }) {
   }, []);
 
   const showToast = useCallback(
-    ({ title, message, type = 'info', duration = 4000 }) => {
+    ({ title, message, type = 'info', duration = 3500 }) => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      setToasts((prev) => [...prev, { id, title, message, type }]);
+      setToasts((prev) => [...prev.slice(-1), { id, title, message, type }]);
       if (duration > 0) {
         setTimeout(() => {
           dismissToast(id);

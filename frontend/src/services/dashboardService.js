@@ -1,13 +1,14 @@
-import axiosClient from '../api/axiosClient';
-import { isMockMode } from '../config/env';
-import { mockStore } from '../mock/mockStore';
+import axiosClient from '../api/axiosClient.js';
+import { withDataSource } from './dataMode.js';
 
 export const dashboardService = {
   async getSummary(userId) {
-    if (isMockMode()) {
-      return mockStore.getDashboardSummary(userId);
-    }
-    const { data } = await axiosClient.get('/dashboard/summary');
-    return data;
+    return withDataSource(
+      (store) => store.getDashboardSummary(userId),
+      async () => {
+        const { data } = await axiosClient.get('/dashboard/summary');
+        return data;
+      }
+    );
   },
 };

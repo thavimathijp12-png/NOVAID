@@ -11,17 +11,31 @@ import { userService } from '../../services/userService';
 import { validatePassword } from '../../utils/validators';
 import { extractApiError } from '../../api/axiosClient';
 import { isMockMode } from '../../config/env';
-import { mockStore } from '../../mock/mockStore';
+import { getMockStore } from '../../services/dataMode';
+
+const PREFS_KEY_PREFIX = 'novaid_ui_prefs_';
+
+function loadSavedPrefs(user) {
+  if (!isMockMode() && user?.id) {
+    try {
+      const raw = localStorage.getItem(`${PREFS_KEY_PREFIX}${user.id}`);
+      if (raw) return JSON.parse(raw);
+    } catch {
+      // ignore invalid JSON
+    }
+  }
+  return {
+    emailNotifications: user?.emailNotifications !== false,
+    recoveryAlerts: user?.recoveryAlerts !== false,
+    privacyMaskContact: user?.privacyMaskContact !== false,
+  };
+}
 
 export function SettingsPage() {
   const { user, updateSessionUser, logout } = useAuth();
   const { showToast } = useToast();
 
-  const [prefs, setPrefs] = useState({
-    emailNotifications: user?.emailNotifications !== false,
-    recoveryAlerts: user?.recoveryAlerts !== false,
-    privacyMaskContact: user?.privacyMaskContact !== false,
-  });
+  const [prefs, setPrefs] = useState(() => loadSavedPrefs(user));
   const [savingPrefs, setSavingPrefs] = useState(false);
 
   const [passwords, setPasswords] = useState({
@@ -35,8 +49,17 @@ export function SettingsPage() {
   const handleSavePrefs = async () => {
     setSavingPrefs(true);
     try {
-      const updated = await userService.updateProfile(user.id, prefs);
-      updateSessionUser(updated);
+      if (isMockMode()) {
+        const updated = await userService.updateProfile(user.id, {
+          fullName: user.fullName,
+          phone: user.phone,
+          city: user.city,
+          ...prefs,
+        });
+        updateSessionUser(updated);
+      } else if (user?.id) {
+        localStorage.setItem(`${PREFS_KEY_PREFIX}${user.id}`, JSON.stringify(prefs));
+      }
       showToast({
         type: 'success',
         title: 'Preferences Saved',
@@ -90,8 +113,9 @@ export function SettingsPage() {
     }
   };
 
-  const handleResetDemoData = () => {
-    mockStore.reset();
+  const handleResetDemoData = async () => {
+    const store = await getMockStore();
+    store.reset();
     logout();
     showToast({
       type: 'info',

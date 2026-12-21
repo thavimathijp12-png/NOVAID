@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { ENV } from '../config/env';
+import { ENV } from '../config/env.js';
 
 const TOKEN_STORAGE_KEY = 'novaid_access_token';
 const SESSION_STORAGE_KEY = 'novaid_session_user';
@@ -34,10 +34,19 @@ export function getStoredSessionUser() {
 
 export function extractApiError(error, fallback = 'An unexpected error occurred.') {
   if (!error) return fallback;
-  if (error.response?.data?.message) return error.response.data.message;
-  if (error.response?.data?.error) return error.response.data.error;
-  if (Array.isArray(error.response?.data?.errors) && error.response.data.errors.length > 0) {
-    return error.response.data.errors[0];
+  const data = error.response?.data;
+  if (data) {
+    if (data.validationErrors && typeof data.validationErrors === 'object') {
+      const details = Object.values(data.validationErrors).filter(Boolean);
+      if (details.length > 0) {
+        return details.join(' ');
+      }
+    }
+    if (data.message) return data.message;
+    if (data.error) return data.error;
+    if (Array.isArray(data.errors) && data.errors.length > 0) {
+      return data.errors[0];
+    }
   }
   if (error.message) return error.message;
   return fallback;
@@ -57,6 +66,9 @@ axiosClient.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    if (config.data instanceof FormData) {
+      config.headers['Content-Type'] = 'multipart/form-data';
+    }
     return config;
   },
   (error) => Promise.reject(error)
@@ -67,7 +79,11 @@ axiosClient.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       clearStoredAuth();
-      if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
+      if (
+        typeof window !== 'undefined' &&
+        typeof window.dispatchEvent === 'function' &&
+        !window.location?.pathname?.startsWith('/login')
+      ) {
         window.dispatchEvent(new CustomEvent('novaid:unauthorized'));
       }
     }

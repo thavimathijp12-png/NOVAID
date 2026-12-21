@@ -7,6 +7,7 @@ import { Button } from '../../components/common/Button';
 import { LoadingState } from '../../components/common/LoadingState';
 import { ErrorBanner } from '../../components/common/ErrorBanner';
 import { EmptyState } from '../../components/common/EmptyState';
+import { Pagination } from '../../components/common/Pagination';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { notificationService } from '../../services/notificationService';
@@ -18,6 +19,11 @@ export function NotificationsPage() {
   const { showToast } = useToast();
 
   const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [page, setPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -26,14 +32,21 @@ export function NotificationsPage() {
     setLoading(true);
     setError('');
     try {
-      const data = await notificationService.getNotifications(user.id);
-      setNotifications(data);
+      const [pageData, unreadData] = await Promise.all([
+        notificationService.getNotifications(user.id, { page, size: 12, unreadOnly }),
+        notificationService.getUnreadCount(user.id),
+      ]);
+      const list = Array.isArray(pageData) ? pageData : pageData?.content || [];
+      setNotifications(list);
+      setTotalPages(pageData?.totalPages ?? 0);
+      setTotalElements(pageData?.totalElements ?? list.length);
+      setUnreadCount(Number(unreadData?.unreadCount ?? list.filter((n) => !n.read).length));
     } catch (err) {
       setError(extractApiError(err, 'Failed to load notifications.'));
     } finally {
       setLoading(false);
     }
-  }, [user?.id]);
+  }, [user?.id, page, unreadOnly]);
 
   useEffect(() => {
     loadNotifications();
@@ -43,6 +56,7 @@ export function NotificationsPage() {
     try {
       await notificationService.markAsRead(user.id, id);
       setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+      setUnreadCount((c) => Math.max(0, c - 1));
       window.dispatchEvent(new CustomEvent('novaid:notifications-updated'));
     } catch (err) {
       showToast({
@@ -57,6 +71,7 @@ export function NotificationsPage() {
     try {
       await notificationService.markAllAsRead(user.id);
       setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+      setUnreadCount(0);
       window.dispatchEvent(new CustomEvent('novaid:notifications-updated'));
       showToast({
         type: 'success',
@@ -72,19 +87,29 @@ export function NotificationsPage() {
     }
   };
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
-
   return (
     <div>
       <PageHeader
         title="Notifications"
         description="Alerts for recovery submissions, Lost Mode updates, and item status changes."
         actions={
-          unreadCount > 0 && (
-            <Button variant="secondary" icon={CheckCheck} onClick={handleMarkAllRead}>
-              Mark All Read ({unreadCount})
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant={unreadOnly ? 'primary' : 'secondary'}
+              size="sm"
+              onClick={() => {
+                setUnreadOnly((v) => !v);
+                setPage(0);
+              }}
+            >
+              {unreadOnly ? 'Showing Unread' : 'Unread Only'}
             </Button>
-          )
+            {unreadCount > 0 && (
+              <Button variant="secondary" size="sm" icon={CheckCheck} onClick={handleMarkAllRead}>
+                Mark All Read ({unreadCount})
+              </Button>
+            )}
+          </div>
         }
       />
 
@@ -152,6 +177,12 @@ export function NotificationsPage() {
               </div>
             </Card>
           ))}
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            totalElements={totalElements}
+            onPageChange={setPage}
+          />
         </div>
       )}
     </div>
