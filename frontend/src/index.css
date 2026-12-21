@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@theme {
+  --color-matte-black: #0B0B0D;
+  --color-deep-navy: #10131B;
+  --color-slate-surface: #151924;
+  --color-silver: #C0C0C0;
+  --color-light-silver: #E5E7EB;
+  --color-muted-gray: #8B8B93;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@layer base {
+  html {
+    background-color: #0B0B0D;
+    color: #E5E7EB;
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #0B0B0D;
+    color: #E5E7EB;
+    min-height: 100vh;
+  }
+
+  /* Custom subtle dark scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #0B0B0D;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #232838;
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #353C52;
+  }
+}
+
+/* Print styling for QR Code printable card */
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #0B0B0D !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-card {
+    border: 1px solid #D1D5DB !important;
+    background: #FFFFFF !important;
+    color: #0B0B0D !important;
+    box-shadow: none !important;
+  }
+  .print-card p,
+  .print-card span {
+    color: #0B0B0D !important;
+  }
+}
