@@ -9,6 +9,22 @@ Before starting the backend against MySQL 8 (`novaid_db`), configure these envir
 - `JWT_SECRET` (**required at startup**, minimum 32 UTF-8 bytes / 256 bits)
 - `CORS_ALLOWED_ORIGINS` (default `http://localhost:5173`)
 
+## Database Schema Provisioning & Verification (MySQL 8)
+
+1. Create the `novaid_db` database (UTF-8mb4):
+   ```powershell
+   mysql -u <mysql_user> -p < backend/sql/init_novaid_db.sql
+   ```
+2. Apply the idempotent baseline schema DDL (`CREATE TABLE IF NOT EXISTS` for `users`, `digital_items`, `recovery_requests`, `notifications`, and `activity_logs`):
+   ```powershell
+   mysql -u <mysql_user> -p novaid_db < backend/sql/01_schema_novaid_db.sql
+   ```
+3. Run the read-only verification queries (tables, columns, foreign keys, unique constraints, and indexes):
+   ```powershell
+   mysql -u <mysql_user> -p novaid_db < backend/sql/verify_schema.sql
+   ```
+4. With the baseline DDL applied, Hibernate `JPA_DDL_AUTO=validate` can be used in strict production environments to verify JPA entity alignment without mutating schema structure.
+
 ## Initial ADMIN Provisioning
 
 Public registration (`POST /api/auth/register`) always assigns `ROLE_USER` and never allows `ADMIN` creation.
