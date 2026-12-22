@@ -2,10 +2,15 @@ package com.novaid.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record SubmitRecoveryRequest(
         @NotBlank(message = "Public QR token is required.")
+        @Pattern(
+                regexp = DtoNormalizationSupport.PUBLIC_TOKEN_REGEX,
+                message = "Invalid QR token format."
+        )
         String publicToken,
 
         @NotBlank(message = "Finder name is required.")
@@ -27,4 +32,12 @@ public record SubmitRecoveryRequest(
         @Size(min = 10, max = 2000, message = "Recovery message must be between 10 and 2000 characters.")
         String message
 ) {
+    public SubmitRecoveryRequest {
+        publicToken = DtoNormalizationSupport.trim(publicToken);
+        finderName = DtoNormalizationSupport.trim(finderName);
+        finderEmail = DtoNormalizationSupport.normalizeEmail(finderEmail);
+        finderPhone = DtoNormalizationSupport.trimToNull(finderPhone);
+        foundLocation = DtoNormalizationSupport.trimToNull(foundLocation);
+        message = DtoNormalizationSupport.trim(message);
+    }
 }

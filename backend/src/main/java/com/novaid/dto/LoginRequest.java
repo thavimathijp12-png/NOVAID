@@ -11,4 +11,7 @@ public record LoginRequest(
         @NotBlank(message = "Password is required.")
         String password
 ) {
+    public LoginRequest {
+        email = DtoNormalizationSupport.normalizeEmail(email);
+    }
 }
