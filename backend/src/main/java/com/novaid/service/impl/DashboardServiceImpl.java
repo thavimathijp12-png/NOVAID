@@ -9,12 +9,16 @@ import com.novaid.entity.RecoveryStatus;
 import com.novaid.entity.User;
 import com.novaid.exception.ResourceNotFoundException;
 import com.novaid.repository.DigitalItemRepository;
+import com.novaid.repository.DigitalItemRepository.ItemStatusCount;
 import com.novaid.repository.NotificationRepository;
 import com.novaid.repository.RecoveryRequestRepository;
+import com.novaid.repository.RecoveryRequestRepository.RecoveryStatusCount;
 import com.novaid.repository.UserRepository;
 import com.novaid.service.DashboardService;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,16 +49,25 @@ public class DashboardServiceImpl implements DashboardService {
                 .orElseThrow(() -> new ResourceNotFoundException("Authenticated user not found."));
         Long ownerId = owner.getId();
 
-        long totalItems = itemRepository.countByOwnerId(ownerId);
-        long activeItems = itemRepository.countByOwnerIdAndStatus(ownerId, ItemStatus.ACTIVE);
+        Map<ItemStatus, Long> itemCounts = new EnumMap<>(ItemStatus.class);
+        long totalItems = 0L;
+        for (ItemStatusCount row : itemRepository.countStatusBreakdownByOwnerId(ownerId)) {
+            itemCounts.put(row.getStatus(), row.getTotal());
+            totalItems += row.getTotal();
+        }
+        long activeItems = itemCounts.getOrDefault(ItemStatus.ACTIVE, 0L);
         long lostItems = itemRepository.countLostByOwnerId(ownerId);
-        long recoveredItems = itemRepository.countByOwnerIdAndStatus(ownerId, ItemStatus.RECOVERED);
+        long recoveredItems = itemCounts.getOrDefault(ItemStatus.RECOVERED, 0L);
 
-        long pending = recoveryRequestRepository.countByOwnerIdAndStatus(ownerId, RecoveryStatus.PENDING);
-        long accepted = recoveryRequestRepository.countByOwnerIdAndStatus(ownerId, RecoveryStatus.ACCEPTED);
-        long inProgress = recoveryRequestRepository.countByOwnerIdAndStatus(ownerId, RecoveryStatus.IN_PROGRESS);
-        long recovered = recoveryRequestRepository.countByOwnerIdAndStatus(ownerId, RecoveryStatus.RECOVERED);
-        long rejected = recoveryRequestRepository.countByOwnerIdAndStatus(ownerId, RecoveryStatus.REJECTED);
+        Map<RecoveryStatus, Long> recoveryCounts = new EnumMap<>(RecoveryStatus.class);
+        for (RecoveryStatusCount row : recoveryRequestRepository.countStatusBreakdownByOwnerId(ownerId)) {
+            recoveryCounts.put(row.getStatus(), row.getTotal());
+        }
+        long pending = recoveryCounts.getOrDefault(RecoveryStatus.PENDING, 0L);
+        long accepted = recoveryCounts.getOrDefault(RecoveryStatus.ACCEPTED, 0L);
+        long inProgress = recoveryCounts.getOrDefault(RecoveryStatus.IN_PROGRESS, 0L);
+        long recovered = recoveryCounts.getOrDefault(RecoveryStatus.RECOVERED, 0L);
+        long rejected = recoveryCounts.getOrDefault(RecoveryStatus.REJECTED, 0L);
 
         long unreadNotifications = notificationRepository.countByUserIdAndReadFalse(ownerId);
 
