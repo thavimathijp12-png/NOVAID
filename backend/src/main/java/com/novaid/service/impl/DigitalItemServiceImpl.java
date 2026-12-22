@@ -47,6 +47,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 @Service
@@ -159,12 +161,13 @@ public class DigitalItemServiceImpl implements DigitalItemService {
         item.setBrand(request.brand().trim());
         item.setModel(request.model().trim());
         item.setDescription(request.description().trim());
+        String replacedImageToDelete = null;
         if (request.imageUrl() != null) {
             String previousImageUrl = item.getImageUrl();
             String sanitized = ImageUploadValidator.sanitizeImageUrlForUpdate(
                     request.imageUrl(), item.getId(), previousImageUrl);
             if (!Objects.equals(previousImageUrl, sanitized)) {
-                deleteStoredImageIfLocal(previousImageUrl, item.getId());
+                replacedImageToDelete = previousImageUrl;
             }
             item.setImageUrl(sanitized);
         }
@@ -186,6 +189,7 @@ public class DigitalItemServiceImpl implements DigitalItemService {
         }
 
         DigitalItem saved = itemRepository.save(item);
+        deleteStoredImageAfterCommit(replacedImageToDelete, saved.getId());
         activityLogService.record(
                 saved.getOwner().getEmail(),
                 saved.getOwner().getId(),
@@ -248,9 +252,10 @@ public class DigitalItemServiceImpl implements DigitalItemService {
     @Transactional
     public void deleteMyItem(String ownerEmail, Long itemId) {
         DigitalItem item = findOwnedItem(ownerEmail, itemId);
-        deleteStoredImageIfLocal(item.getImageUrl(), item.getId());
+        String imageToDelete = item.getImageUrl();
         recoveryRequestRepository.deleteByItemId(item.getId());
         itemRepository.delete(item);
+        deleteStoredImageAfterCommit(imageToDelete, item.getId());
         activityLogService.record(
                 item.getOwner().getEmail(),
                 item.getOwner().getId(),
@@ -276,9 +281,21 @@ public class DigitalItemServiceImpl implements DigitalItemService {
             throw new IllegalStateException("Failed to store item image.", ex);
         }
 
-        deleteStoredImageIfLocal(item.getImageUrl(), item.getId());
+        scheduleFileCleanupOnRollback(target, item.getId());
+        String previousImageUrl = item.getImageUrl();
         item.setImageUrl("/api/items/" + item.getId() + "/image?file=" + fileName);
-        DigitalItem saved = itemRepository.save(item);
+
+        DigitalItem saved;
+        try {
+            saved = itemRepository.save(item);
+        } catch (RuntimeException ex) {
+            if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+                deleteFileQuietly(target, item.getId(), "orphaned image upload");
+            }
+            throw ex;
+        }
+
+        deleteStoredImageAfterCommit(previousImageUrl, saved.getId());
         return ItemResponse.from(saved);
     }
 
@@ -446,16 +463,56 @@ public class DigitalItemServiceImpl implements DigitalItemService {
         return resolved;
     }
 
-    private void deleteStoredImageIfLocal(String imageUrl, Long itemId) {
+    private Path resolveLocalImagePath(String imageUrl, Long itemId) {
         String marker = "/api/items/" + itemId + "/image?file=";
-        if (imageUrl != null && imageUrl.startsWith(marker)) {
-            String oldFile = imageUrl.substring(marker.length());
-            try {
-                Path oldPath = resolveSafeImagePath(oldFile);
-                Files.deleteIfExists(oldPath);
-            } catch (IOException | BadRequestException ex) {
-                log.warn("Could not clean up old image for itemId={}: {}", itemId, ex.getMessage());
+        if (imageUrl == null || !imageUrl.startsWith(marker)) {
+            return null;
+        }
+        String fileName = imageUrl.substring(marker.length());
+        try {
+            return resolveSafeImagePath(fileName);
+        } catch (BadRequestException ex) {
+            log.warn("Invalid stored image reference for itemId={}: {}", itemId, ex.getMessage());
+            return null;
+        }
+    }
+
+    private void deleteStoredImageAfterCommit(String imageUrl, Long itemId) {
+        Path oldPath = resolveLocalImagePath(imageUrl, itemId);
+        if (oldPath == null) {
+            return;
+        }
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    deleteFileQuietly(oldPath, itemId, "replaced image");
+                }
+            });
+        } else {
+            deleteFileQuietly(oldPath, itemId, "replaced image");
+        }
+    }
+
+    private void scheduleFileCleanupOnRollback(Path newlyWrittenPath, Long itemId) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status != TransactionSynchronization.STATUS_COMMITTED) {
+                    deleteFileQuietly(newlyWrittenPath, itemId, "rolled-back upload");
+                }
             }
+        });
+    }
+
+    private void deleteFileQuietly(Path path, Long itemId, String context) {
+        try {
+            Files.deleteIfExists(path);
+        } catch (IOException ex) {
+            log.warn("Could not clean up {} for itemId={}: {}", context, itemId, ex.getMessage());
         }
     }
 

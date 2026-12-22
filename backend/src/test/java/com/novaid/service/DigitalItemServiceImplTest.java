@@ -30,12 +30,16 @@ import com.novaid.service.impl.ZxingQrCodeServiceImpl;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 class DigitalItemServiceImplTest {
 
@@ -270,5 +274,99 @@ class DigitalItemServiceImplTest {
         assertThatThrownBy(() -> itemService.toggleLostMode(
                 "alex@novaid.io", 91L, new LostModeRequest(true, null, null)))
                 .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void uploadItemImageCleansUpStagedFileAndPreservesPreviousImageWhenSaveFails() throws Exception {
+        Path existingFile = tempDir.resolve("item-78-existing.png");
+        Files.write(existingFile, PNG_BYTES);
+
+        DigitalItem item = new DigitalItem();
+        ReflectionTestUtils.setField(item, "id", 78L);
+        item.setOwner(owner);
+        item.setImageUrl("/api/items/78/image?file=item-78-existing.png");
+
+        when(userRepository.findByEmailIgnoreCase("alex@novaid.io")).thenReturn(Optional.of(owner));
+        when(itemRepository.findById(78L)).thenReturn(Optional.of(item));
+        when(itemRepository.save(any(DigitalItem.class)))
+                .thenThrow(new DataIntegrityViolationException("Simulated DB persistence failure"));
+
+        MockMultipartFile replacement = new MockMultipartFile(
+                "file", "new-watch.png", "image/png", PNG_BYTES);
+
+        assertThatThrownBy(() -> itemService.uploadItemImage("alex@novaid.io", 78L, replacement))
+                .isInstanceOf(DataIntegrityViolationException.class);
+
+        // Previous stored image remains intact and staged replacement file was deleted
+        assertThat(Files.exists(existingFile)).isTrue();
+        try (var stream = Files.list(tempDir)) {
+            assertThat(stream.toList()).containsExactly(existingFile);
+        }
+    }
+
+    @Test
+    void uploadItemImageRegistersRollbackCleanupAndDefersOldFileDeletionUntilCommit() throws Exception {
+        Path originalFile = tempDir.resolve("item-79-original.png");
+        Files.write(originalFile, PNG_BYTES);
+
+        DigitalItem item = new DigitalItem();
+        ReflectionTestUtils.setField(item, "id", 79L);
+        item.setOwner(owner);
+        item.setCategory(ItemCategory.WATCHES);
+        item.setImageUrl("/api/items/79/image?file=item-79-original.png");
+
+        when(userRepository.findByEmailIgnoreCase("alex@novaid.io")).thenReturn(Optional.of(owner));
+        when(itemRepository.findById(79L)).thenReturn(Optional.of(item));
+        when(itemRepository.save(any(DigitalItem.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // 1. Simulate active transaction rollback: new upload is deleted, original remains
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            ItemResponse rolledBackUpload = itemService.uploadItemImage(
+                    "alex@novaid.io",
+                    79L,
+                    new MockMultipartFile("file", "rollback.png", "image/png", PNG_BYTES));
+            String stagedName = rolledBackUpload.imageUrl().substring("/api/items/79/image?file=".length());
+            Path stagedPath = tempDir.resolve(stagedName);
+
+            assertThat(Files.exists(stagedPath)).isTrue();
+            assertThat(Files.exists(originalFile)).isTrue();
+
+            List<TransactionSynchronization> syncs = TransactionSynchronizationManager.getSynchronizations();
+            for (TransactionSynchronization sync : syncs) {
+                sync.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK);
+            }
+
+            assertThat(Files.exists(stagedPath)).isFalse();
+            assertThat(Files.exists(originalFile)).isTrue();
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+
+        // 2. Simulate active transaction commit: new upload remains, original is cleaned up post-commit
+        item.setImageUrl("/api/items/79/image?file=item-79-original.png");
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            ItemResponse committedUpload = itemService.uploadItemImage(
+                    "alex@novaid.io",
+                    79L,
+                    new MockMultipartFile("file", "commit.png", "image/png", PNG_BYTES));
+            String newName = committedUpload.imageUrl().substring("/api/items/79/image?file=".length());
+            Path newPath = tempDir.resolve(newName);
+
+            // Before commit completes, previous image has not yet been removed
+            assertThat(Files.exists(originalFile)).isTrue();
+            assertThat(Files.exists(newPath)).isTrue();
+
+            for (TransactionSynchronization sync : TransactionSynchronizationManager.getSynchronizations()) {
+                sync.afterCommit();
+                sync.afterCompletion(TransactionSynchronization.STATUS_COMMITTED);
+            }
+
+            assertThat(Files.exists(originalFile)).isFalse();
+            assertThat(Files.exists(newPath)).isTrue();
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
     }
 }
