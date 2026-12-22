@@ -566,6 +566,43 @@ class DigitalItemIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void replacesStoredItemImageCleanlyAndRemovesReplacedFilePostCommit() throws Exception {
+        Long itemId = createItemFor(userAToken, "Pixel 9 Pro", "Mobile Phones", "Google", "GEC77",
+                "Porcelain smartphone inside matte bumper case.");
+
+        MvcResult firstUpload = mockMvc.perform(multipart("/api/items/" + itemId + "/image")
+                        .file(new MockMultipartFile("file", "first.png", "image/png", PNG_BYTES))
+                        .header("Authorization", "Bearer " + userAToken))
+                .andExpect(status().isOk())
+                .andReturn();
+        String firstUrl = objectMapper.readTree(firstUpload.getResponse().getContentAsString())
+                .get("imageUrl").asText();
+        String firstFileName = firstUrl.substring(("/api/items/" + itemId + "/image?file=").length());
+
+        byte[] replacementPng = new byte[] {
+                (byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0x01, 0x02, 0x03, 0x04
+        };
+        MvcResult secondUpload = mockMvc.perform(multipart("/api/items/" + itemId + "/image")
+                        .file(new MockMultipartFile("file", "second.png", "image/png", replacementPng))
+                        .header("Authorization", "Bearer " + userAToken))
+                .andExpect(status().isOk())
+                .andReturn();
+        String secondUrl = objectMapper.readTree(secondUpload.getResponse().getContentAsString())
+                .get("imageUrl").asText();
+        String secondFileName = secondUrl.substring(("/api/items/" + itemId + "/image?file=").length());
+
+        assertThat(secondFileName).isNotEqualTo(firstFileName);
+        Path uploadRoot = Path.of(appProperties.getStorage().getUploadDir()).toAbsolutePath().normalize();
+        assertThat(Files.exists(uploadRoot.resolve(firstFileName))).isFalse();
+        assertThat(Files.exists(uploadRoot.resolve(secondFileName))).isTrue();
+
+        mockMvc.perform(get("/api/items/" + itemId + "/image")
+                        .header("Authorization", "Bearer " + userAToken))
+                .andExpect(status().isOk())
+                .andExpect(content().bytes(replacementPng));
+    }
+
     private AuthSession registerUser(String fullName, String email, String password) throws Exception {
         RegisterRequest req = new RegisterRequest(fullName, email, password, null, null);
         MvcResult res = mockMvc.perform(post("/api/auth/register")
