@@ -32,4 +32,12 @@ public record CreateItemRequest(
         @Size(max = 500, message = "Lost message must not exceed 500 characters.")
         String lostMessage
 ) {
+    public CreateItemRequest {
+        name = DtoNormalizationSupport.trim(name);
+        brand = DtoNormalizationSupport.trim(brand);
+        model = DtoNormalizationSupport.trim(model);
+        description = DtoNormalizationSupport.trim(description);
+        imageUrl = DtoNormalizationSupport.trimToNull(imageUrl);
+        lostMessage = DtoNormalizationSupport.trimToNull(lostMessage);
+    }
 }

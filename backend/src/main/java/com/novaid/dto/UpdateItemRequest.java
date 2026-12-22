@@ -35,4 +35,12 @@ public record UpdateItemRequest(
         @Size(max = 500, message = "Lost message must not exceed 500 characters.")
         String lostMessage
 ) {
+    public UpdateItemRequest {
+        name = DtoNormalizationSupport.trim(name);
+        brand = DtoNormalizationSupport.trim(brand);
+        model = DtoNormalizationSupport.trim(model);
+        description = DtoNormalizationSupport.trim(description);
+        imageUrl = DtoNormalizationSupport.trim(imageUrl);
+        lostMessage = DtoNormalizationSupport.trimToNull(lostMessage);
+    }
 }

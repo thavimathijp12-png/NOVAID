@@ -24,9 +24,19 @@ public record RegisterRequest(
         String password,
 
         @Size(max = 30, message = "Phone must not exceed 30 characters.")
+        @Pattern(
+                regexp = DtoNormalizationSupport.OPTIONAL_PHONE_REGEX,
+                message = "Enter a valid phone number."
+        )
         String phone,
 
         @Size(max = 100, message = "City must not exceed 100 characters.")
         String city
 ) {
+    public RegisterRequest {
+        fullName = DtoNormalizationSupport.trim(fullName);
+        email = DtoNormalizationSupport.normalizeEmail(email);
+        phone = DtoNormalizationSupport.trimToNull(phone);
+        city = DtoNormalizationSupport.trimToNull(city);
+    }
 }
