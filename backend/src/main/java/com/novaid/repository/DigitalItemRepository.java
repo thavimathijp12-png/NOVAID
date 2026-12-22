@@ -34,4 +34,19 @@ public interface DigitalItemRepository
 
     @Query("SELECT i.owner.id, COUNT(i) FROM DigitalItem i WHERE i.owner.id IN :ownerIds GROUP BY i.owner.id")
     List<Object[]> countItemsByOwnerIds(@Param("ownerIds") List<Long> ownerIds);
+
+    @Query("SELECT i.status AS status, COUNT(i) AS total FROM DigitalItem i WHERE i.owner.id = :ownerId GROUP BY i.status")
+    List<ItemStatusCount> countStatusBreakdownByOwnerId(@Param("ownerId") Long ownerId);
+
+    @Query("SELECT i.status AS status, COUNT(i) AS total FROM DigitalItem i GROUP BY i.status")
+    List<ItemStatusCount> countAllStatusBreakdown();
+
+    /**
+     * Projection for aggregated item counts grouped by ItemStatus.
+     */
+    interface ItemStatusCount {
+        ItemStatus getStatus();
+
+        long getTotal();
+    }
 }
