@@ -479,6 +479,95 @@ class LostModeAndRecoveryIntegrationTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void lostModeValidatesFlagLengthWhitespaceNormalizationAndArchivedGuard() throws Exception {
+        CreatedItem item = createItem(userAToken, "Sony WH-1000XM5", "Other Personal Belongings");
+
+        // Missing required lostModeActive flag -> 400 with field validation error
+        mockMvc.perform(patch("/api/items/" + item.id() + "/lost-mode")
+                        .header("Authorization", "Bearer " + userAToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "lostMessage": "Left on train seat."
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.validationErrors.lostModeActive").exists());
+
+        // Over 500 chars after trim -> 400
+        String tooLong = "x".repeat(501);
+        mockMvc.perform(patch("/api/items/" + item.id() + "/lost-mode")
+                        .header("Authorization", "Bearer " + userAToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "lostModeActive": true,
+                                  "lostMessage": "%s"
+                                }
+                                """.formatted(tooLong)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.validationErrors.lostMessage").exists());
+
+        // Padded 500-char message trims cleanly before validation and persists trimmed
+        String exact500 = "m".repeat(500);
+        mockMvc.perform(patch("/api/items/" + item.id() + "/lost-mode")
+                        .header("Authorization", "Bearer " + userAToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "lostModeActive": true,
+                                  "lostMessage": "  %s  "
+                                }
+                                """.formatted(exact500)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lostModeActive").value(true))
+                .andExpect(jsonPath("$.lostMessage").value(exact500));
+
+        // Blank message normalizes to null while active
+        mockMvc.perform(patch("/api/items/" + item.id() + "/lost-mode")
+                        .header("Authorization", "Bearer " + userAToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "lostModeActive": true,
+                                  "lostMessage": "   "
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lostModeActive").value(true))
+                .andExpect(jsonPath("$.lostMessage").isEmpty());
+
+        // Archived item cannot enter Lost Mode -> 400
+        mockMvc.perform(put("/api/items/" + item.id())
+                        .header("Authorization", "Bearer " + userAToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "Sony WH-1000XM5",
+                                  "category": "Other Personal Belongings",
+                                  "brand": "Sony",
+                                  "model": "XM5",
+                                  "description": "Noise cancelling headphones in black case.",
+                                  "status": "ARCHIVED"
+                                }
+                                """))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(patch("/api/items/" + item.id() + "/lost-mode")
+                        .header("Authorization", "Bearer " + userAToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "lostModeActive": true,
+                                  "lostMessage": "Trying on archived item"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(
+                        "Archived items cannot enter Lost Mode. Restore item status to ACTIVE first."));
+    }
+
     private String registerAndGetToken(String fullName, String email, String password, String phone)
             throws Exception {
         RegisterRequest req = new RegisterRequest(fullName, email, password, phone, "San Francisco");

@@ -13,4 +13,9 @@ public record LostModeRequest(
         @Size(max = 500, message = "Lost message must not exceed 500 characters.")
         String lostMessage
 ) {
+    public LostModeRequest {
+        if (lostMessage != null) {
+            lostMessage = lostMessage.trim();
+        }
+    }
 }
