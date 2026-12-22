@@ -306,9 +306,16 @@ class Phase6IntegrationTest {
                 .andExpect(jsonPath("$.activeUsers").value(3))
                 .andExpect(jsonPath("$.suspendedUsers").value(0))
                 .andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.activeItems").value(0))
                 .andExpect(jsonPath("$.lostItems").value(1))
+                .andExpect(jsonPath("$.recoveredItems").value(0))
+                .andExpect(jsonPath("$.archivedItems").value(0))
                 .andExpect(jsonPath("$.totalRecoveryRequests").value(1))
                 .andExpect(jsonPath("$.pendingRecoveries").value(1))
+                .andExpect(jsonPath("$.acceptedRecoveries").value(0))
+                .andExpect(jsonPath("$.inProgressRecoveries").value(0))
+                .andExpect(jsonPath("$.recoveredRequests").value(0))
+                .andExpect(jsonPath("$.rejectedRecoveries").value(0))
                 .andExpect(jsonPath("$.recentLogs").isNotEmpty());
 
         // Admin users list (never exposes passwords)

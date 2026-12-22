@@ -16,13 +16,16 @@ import com.novaid.entity.User;
 import com.novaid.exception.BadRequestException;
 import com.novaid.exception.ResourceNotFoundException;
 import com.novaid.repository.DigitalItemRepository;
+import com.novaid.repository.DigitalItemRepository.ItemStatusCount;
 import com.novaid.repository.DigitalItemSpecifications;
 import com.novaid.repository.RecoveryRequestRepository;
+import com.novaid.repository.RecoveryRequestRepository.RecoveryStatusCount;
 import com.novaid.repository.RecoveryRequestSpecifications;
 import com.novaid.repository.UserRepository;
 import com.novaid.repository.UserSpecifications;
 import com.novaid.service.ActivityLogService;
 import com.novaid.service.AdminService;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -71,18 +74,28 @@ public class AdminServiceImpl implements AdminService {
         long activeUsers = userRepository.countByActiveTrue();
         long suspendedUsers = Math.max(0L, totalUsers - activeUsers);
 
-        long totalItems = itemRepository.count();
-        long activeItems = itemRepository.countByStatus(ItemStatus.ACTIVE);
+        Map<ItemStatus, Long> itemCounts = new EnumMap<>(ItemStatus.class);
+        long totalItems = 0L;
+        for (ItemStatusCount row : itemRepository.countAllStatusBreakdown()) {
+            itemCounts.put(row.getStatus(), row.getTotal());
+            totalItems += row.getTotal();
+        }
+        long activeItems = itemCounts.getOrDefault(ItemStatus.ACTIVE, 0L);
         long lostItems = itemRepository.countAllLostItems();
-        long recoveredItems = itemRepository.countByStatus(ItemStatus.RECOVERED);
-        long archivedItems = itemRepository.countByStatus(ItemStatus.ARCHIVED);
+        long recoveredItems = itemCounts.getOrDefault(ItemStatus.RECOVERED, 0L);
+        long archivedItems = itemCounts.getOrDefault(ItemStatus.ARCHIVED, 0L);
 
-        long totalRecoveryRequests = recoveryRequestRepository.count();
-        long pendingRecoveries = recoveryRequestRepository.countByStatus(RecoveryStatus.PENDING);
-        long acceptedRecoveries = recoveryRequestRepository.countByStatus(RecoveryStatus.ACCEPTED);
-        long inProgressRecoveries = recoveryRequestRepository.countByStatus(RecoveryStatus.IN_PROGRESS);
-        long recoveredRequests = recoveryRequestRepository.countByStatus(RecoveryStatus.RECOVERED);
-        long rejectedRecoveries = recoveryRequestRepository.countByStatus(RecoveryStatus.REJECTED);
+        Map<RecoveryStatus, Long> recoveryCounts = new EnumMap<>(RecoveryStatus.class);
+        long totalRecoveryRequests = 0L;
+        for (RecoveryStatusCount row : recoveryRequestRepository.countAllStatusBreakdown()) {
+            recoveryCounts.put(row.getStatus(), row.getTotal());
+            totalRecoveryRequests += row.getTotal();
+        }
+        long pendingRecoveries = recoveryCounts.getOrDefault(RecoveryStatus.PENDING, 0L);
+        long acceptedRecoveries = recoveryCounts.getOrDefault(RecoveryStatus.ACCEPTED, 0L);
+        long inProgressRecoveries = recoveryCounts.getOrDefault(RecoveryStatus.IN_PROGRESS, 0L);
+        long recoveredRequests = recoveryCounts.getOrDefault(RecoveryStatus.RECOVERED, 0L);
+        long rejectedRecoveries = recoveryCounts.getOrDefault(RecoveryStatus.REJECTED, 0L);
 
         List<ActivityLogResponse> recentLogs = activityLogService.getRecentLogs();
 
