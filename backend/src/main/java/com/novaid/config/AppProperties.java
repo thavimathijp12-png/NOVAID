@@ -12,6 +12,7 @@ public class AppProperties {
     private final Storage storage = new Storage();
     private final Frontend frontend = new Frontend();
     private final Recovery recovery = new Recovery();
+    private final Auth auth = new Auth();
 
     public String getVersion() {
         return version;
@@ -43,6 +44,58 @@ public class AppProperties {
 
     public Recovery getRecovery() {
         return recovery;
+    }
+
+    public Auth getAuth() {
+        return auth;
+    }
+
+    public static class Auth {
+        private int loginWindowMinutes = 5;
+        private int maxFailedLoginAttemptsPerIp = 15;
+        private int registerWindowMinutes = 15;
+        private int maxRegisterAttemptsPerIp = 20;
+        private boolean trustForwardedHeaders = false;
+
+        public int getLoginWindowMinutes() {
+            return loginWindowMinutes;
+        }
+
+        public void setLoginWindowMinutes(int loginWindowMinutes) {
+            this.loginWindowMinutes = loginWindowMinutes;
+        }
+
+        public int getMaxFailedLoginAttemptsPerIp() {
+            return maxFailedLoginAttemptsPerIp;
+        }
+
+        public void setMaxFailedLoginAttemptsPerIp(int maxFailedLoginAttemptsPerIp) {
+            this.maxFailedLoginAttemptsPerIp = maxFailedLoginAttemptsPerIp;
+        }
+
+        public int getRegisterWindowMinutes() {
+            return registerWindowMinutes;
+        }
+
+        public void setRegisterWindowMinutes(int registerWindowMinutes) {
+            this.registerWindowMinutes = registerWindowMinutes;
+        }
+
+        public int getMaxRegisterAttemptsPerIp() {
+            return maxRegisterAttemptsPerIp;
+        }
+
+        public void setMaxRegisterAttemptsPerIp(int maxRegisterAttemptsPerIp) {
+            this.maxRegisterAttemptsPerIp = maxRegisterAttemptsPerIp;
+        }
+
+        public boolean isTrustForwardedHeaders() {
+            return trustForwardedHeaders;
+        }
+
+        public void setTrustForwardedHeaders(boolean trustForwardedHeaders) {
+            this.trustForwardedHeaders = trustForwardedHeaders;
+        }
     }
 
     public static class Recovery {
