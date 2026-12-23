@@ -73,8 +73,10 @@ public class AuthRateLimiter {
         synchronized (bucket) {
             pruneOlderThan(bucket, cutoff);
             if (bucket.size() >= maxAttempts) {
+                long retryAfter = computeRetryAfterSeconds(bucket.peekFirst(), windowMinutes, now);
                 throw new RateLimitExceededException(
-                        "Too many failed login attempts from this network. Please wait a few minutes and try again.");
+                        "Too many failed login attempts from this network. Please wait a few minutes and try again.",
+                        retryAfter);
             }
         }
     }
@@ -107,11 +109,22 @@ public class AuthRateLimiter {
         synchronized (bucket) {
             pruneOlderThan(bucket, cutoff);
             if (bucket.size() >= maxAttempts) {
+                long retryAfter = computeRetryAfterSeconds(bucket.peekFirst(), windowMinutes, now);
                 throw new RateLimitExceededException(
-                        "Too many registration attempts from this network. Please try again later.");
+                        "Too many registration attempts from this network. Please try again later.",
+                        retryAfter);
             }
             bucket.addLast(now);
         }
+    }
+
+    private long computeRetryAfterSeconds(Instant oldestAttempt, int windowMinutes, Instant now) {
+        if (oldestAttempt == null) {
+            return Math.max(1L, windowMinutes * 60L);
+        }
+        Instant unlockAt = oldestAttempt.plus(windowMinutes, ChronoUnit.MINUTES);
+        long remaining = ChronoUnit.SECONDS.between(now, unlockAt);
+        return Math.max(1L, remaining);
     }
 
     private void pruneOlderThan(Deque<Instant> bucket, Instant cutoff) {
