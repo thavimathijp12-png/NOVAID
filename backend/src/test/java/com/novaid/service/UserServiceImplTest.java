@@ -13,6 +13,7 @@ import com.novaid.dto.UserResponse;
 import com.novaid.entity.Role;
 import com.novaid.entity.User;
 import com.novaid.exception.BadRequestException;
+import com.novaid.exception.ResourceNotFoundException;
 import com.novaid.repository.UserRepository;
 import com.novaid.service.impl.UserServiceImpl;
 import java.util.Optional;
@@ -109,5 +110,24 @@ class UserServiceImplTest {
 
         verify(userRepository).save(user);
         assertThat(passwordEncoder.matches("StrongPass@99", user.getPassword())).isTrue();
+    }
+
+    @Test
+    void getCurrentUserNormalizesEmailAndBlankOptionalProfileFieldsConvertToNull() {
+        when(userRepository.findByEmailIgnoreCase("alex@novaid.io")).thenReturn(Optional.of(user));
+        when(userRepository.findByEmailIgnoreCase("missing@novaid.io")).thenReturn(Optional.empty());
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        UserResponse current = userService.getCurrentUser("  ALEX@novaid.io ");
+        assertThat(current.email()).isEqualTo("alex@novaid.io");
+
+        UserResponse cleared = userService.updateProfile(
+                "alex@novaid.io",
+                new UpdateProfileRequest("Alex Mercer", "   ", ""));
+        assertThat(cleared.phone()).isNull();
+        assertThat(cleared.city()).isNull();
+
+        assertThatThrownBy(() -> userService.getCurrentUser("missing@novaid.io"))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 }
