@@ -212,7 +212,10 @@ export function QrCodeDetailsPage() {
               privacy-safe recovery portal directly.
             </p>
 
-            <div className="p-3 rounded-lg bg-[#0B0B0D] border border-[#C0C0C0]/15 font-mono text-xs text-[#E5E7EB] break-all">
+            <div
+              aria-label="Public recovery URL"
+              className="p-3 rounded-lg bg-[#0B0B0D] border border-[#C0C0C0]/15 font-mono text-xs text-[#E5E7EB] break-all"
+            >
               {recoveryUrl}
             </div>
 
