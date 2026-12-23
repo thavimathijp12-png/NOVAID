@@ -76,6 +76,7 @@ export function AdminUsersPage() {
       <Card className="mb-6 p-4">
         <Input
           icon={Search}
+          aria-label="Search user accounts"
           placeholder="Search users by name, email, or role..."
           value={search}
           onChange={(e) => {

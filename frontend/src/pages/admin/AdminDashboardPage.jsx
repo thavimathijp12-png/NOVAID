@@ -45,7 +45,11 @@ export function AdminDashboardPage() {
         <ErrorBanner message={error} onRetry={loadOverview} />
       ) : (
         <div className="space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div
+            role="region"
+            aria-label="Platform Overview Metrics"
+            className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
+          >
             <StatCard
               label="Total Users"
               value={overview.totalUsers}
