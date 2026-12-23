@@ -51,13 +51,14 @@ class HealthControllerTest {
     @Test
     void returnsUpHealthPayload() throws Exception {
         when(healthService.checkHealth()).thenReturn(
-                new HealthResponse("UP", "novaid-backend", "0.1.0", "test", "UP", Instant.now()));
+                new HealthResponse("UP", "novaid-backend", "0.1.0", "test", "UP", Instant.now(), 4L));
 
         mockMvc.perform(get("/api/health"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.status").value("UP"))
-                .andExpect(jsonPath("$.data.database").value("UP"));
+                .andExpect(jsonPath("$.data.database").value("UP"))
+                .andExpect(jsonPath("$.data.databaseLatencyMs").value(4));
     }
 
     @Test

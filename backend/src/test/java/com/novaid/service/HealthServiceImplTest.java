@@ -38,6 +38,7 @@ class HealthServiceImplTest {
         assertThat(response.status()).isEqualTo("UP");
         assertThat(response.database()).isEqualTo("UP");
         assertThat(response.application()).isEqualTo("novaid-backend");
+        assertThat(response.databaseLatencyMs()).isGreaterThanOrEqualTo(0L);
     }
 
     @Test
@@ -48,5 +49,6 @@ class HealthServiceImplTest {
 
         assertThat(response.status()).isEqualTo("DEGRADED");
         assertThat(response.database()).isEqualTo("DOWN");
+        assertThat(response.databaseLatencyMs()).isGreaterThanOrEqualTo(0L);
     }
 }

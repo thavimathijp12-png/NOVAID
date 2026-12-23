@@ -6,6 +6,7 @@ import com.novaid.service.HealthService;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.util.concurrent.TimeUnit;
 import javax.sql.DataSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,14 +33,17 @@ public class HealthServiceImpl implements HealthService {
 
     @Override
     public HealthResponse checkHealth() {
+        long startedNanos = System.nanoTime();
         boolean dbUp = isDatabaseReachable();
+        long latencyMs = Math.max(0L, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedNanos));
         return new HealthResponse(
                 dbUp ? "UP" : "DEGRADED",
                 applicationName,
                 appProperties.getVersion(),
                 appProperties.getEnvironment(),
                 dbUp ? "UP" : "DOWN",
-                Instant.now());
+                Instant.now(),
+                latencyMs);
     }
 
     private boolean isDatabaseReachable() {

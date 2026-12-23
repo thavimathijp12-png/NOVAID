@@ -8,6 +8,16 @@ public record HealthResponse(
         String version,
         String environment,
         String database,
-        Instant timestamp
+        Instant timestamp,
+        long databaseLatencyMs
 ) {
+    public HealthResponse(
+            String status,
+            String application,
+            String version,
+            String environment,
+            String database,
+            Instant timestamp) {
+        this(status, application, version, environment, database, timestamp, 0L);
+    }
 }
