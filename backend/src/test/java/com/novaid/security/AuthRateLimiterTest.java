@@ -37,10 +37,11 @@ class AuthRateLimiterTest {
         limiter.recordLoginFailure(ip);
         assertThatCode(() -> limiter.assertLoginAllowed(ip)).doesNotThrowAnyException();
 
-        // Reaching limit blocks IP until sliding window expires
+        // Reaching limit blocks IP with Retry-After seconds until sliding window expires
         limiter.recordLoginFailure(ip);
         assertThatThrownBy(() -> limiter.assertLoginAllowed(ip))
-                .isInstanceOf(RateLimitExceededException.class);
+                .isInstanceOfSatisfying(RateLimitExceededException.class, ex ->
+                        assertThat(ex.getRetryAfterSeconds()).isBetween(1L, 300L));
 
         // Another IP remains completely unaffected
         assertThatCode(() -> limiter.assertLoginAllowed("203.0.113.11")).doesNotThrowAnyException();
@@ -48,6 +49,27 @@ class AuthRateLimiterTest {
         // Advance past 5-minute window -> expired entries are pruned
         clock.advanceMinutes(6);
         assertThatCode(() -> limiter.assertLoginAllowed(ip)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void registrationRateLimiterEnforcesWindowAndRetryAfterSeconds() {
+        AppProperties props = new AppProperties();
+        props.getAuth().setRegisterWindowMinutes(10);
+        props.getAuth().setMaxRegisterAttemptsPerIp(2);
+
+        MutableClock clock = new MutableClock(Instant.parse("2026-12-22T12:00:00Z"));
+        AuthRateLimiter limiter = new AuthRateLimiter(props, clock);
+        String ip = "198.51.100.77";
+
+        limiter.checkAndRecordRegistration(ip);
+        limiter.checkAndRecordRegistration(ip);
+
+        assertThatThrownBy(() -> limiter.checkAndRecordRegistration(ip))
+                .isInstanceOfSatisfying(RateLimitExceededException.class, ex ->
+                        assertThat(ex.getRetryAfterSeconds()).isEqualTo(600L));
+
+        clock.advanceMinutes(11);
+        assertThatCode(() -> limiter.checkAndRecordRegistration(ip)).doesNotThrowAnyException();
     }
 
     @Test
