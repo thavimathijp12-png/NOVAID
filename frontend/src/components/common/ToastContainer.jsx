@@ -19,13 +19,18 @@ export function ToastContainer({ toasts, onDismiss }) {
   };
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 w-full max-w-sm px-4 sm:px-0 pointer-events-none">
+    <div
+      aria-live="polite"
+      aria-atomic="true"
+      className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 w-full max-w-sm px-4 sm:px-0 pointer-events-none"
+    >
       {toasts.map((toast) => {
         const cfg = styles[toast.type] || styles.info;
         const Icon = cfg.icon;
         return (
           <div
             key={toast.id}
+            role={toast.type === 'error' ? 'alert' : 'status'}
             className={`pointer-events-auto flex items-start gap-3 p-3.5 rounded-xl border shadow-xl ${cfg.box}`}
           >
             <Icon className="h-4 w-4 shrink-0 mt-0.5" />
