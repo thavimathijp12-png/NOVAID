@@ -47,6 +47,15 @@ public class UserServiceImpl implements UserService {
         user.setFullName(request.fullName().trim());
         user.setPhone(trimToNull(request.phone()));
         user.setCity(trimToNull(request.city()));
+        if (request.emailNotifications() != null) {
+            user.setEmailNotifications(request.emailNotifications());
+        }
+        if (request.recoveryAlerts() != null) {
+            user.setRecoveryAlerts(request.recoveryAlerts());
+        }
+        if (request.privacyMaskContact() != null) {
+            user.setPrivacyMaskContact(request.privacyMaskContact());
+        }
 
         User saved = userRepository.save(user);
         activityLogService.record(

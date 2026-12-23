@@ -12,6 +12,9 @@ public record UserResponse(
         String role,
         boolean active,
         String status,
+        boolean emailNotifications,
+        boolean recoveryAlerts,
+        boolean privacyMaskContact,
         Instant createdAt,
         Instant updatedAt
 ) {
@@ -25,6 +28,9 @@ public record UserResponse(
                 "ROLE_" + user.getRole().name(),
                 user.isActive(),
                 user.isActive() ? "ACTIVE" : "SUSPENDED",
+                user.isEmailNotifications(),
+                user.isRecoveryAlerts(),
+                user.isPrivacyMaskContact(),
                 user.getCreatedAt(),
                 user.getUpdatedAt());
     }

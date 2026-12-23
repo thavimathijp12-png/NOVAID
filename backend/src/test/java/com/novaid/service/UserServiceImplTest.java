@@ -57,6 +57,24 @@ class UserServiceImplTest {
         assertThat(updated.phone()).isEqualTo("+1 555 0123");
         assertThat(updated.city()).isEqualTo("Austin, TX");
         assertThat(updated.role()).isEqualTo("ROLE_USER");
+        assertThat(updated.emailNotifications()).isTrue();
+        assertThat(updated.recoveryAlerts()).isTrue();
+        assertThat(updated.privacyMaskContact()).isTrue();
+
+        UserResponse prefsUpdated = userService.updateProfile(
+                "alex@novaid.io",
+                new UpdateProfileRequest("Alex Updated", "+1 555 0123", "Austin, TX", false, true, false));
+        assertThat(prefsUpdated.emailNotifications()).isFalse();
+        assertThat(prefsUpdated.recoveryAlerts()).isTrue();
+        assertThat(prefsUpdated.privacyMaskContact()).isFalse();
+
+        // Omitting preferences in subsequent profile edit preserves prior values
+        UserResponse partialUpdate = userService.updateProfile(
+                "alex@novaid.io",
+                new UpdateProfileRequest("Alex Final", "+1 555 0123", "Seattle, WA"));
+        assertThat(partialUpdate.emailNotifications()).isFalse();
+        assertThat(partialUpdate.recoveryAlerts()).isTrue();
+        assertThat(partialUpdate.privacyMaskContact()).isFalse();
     }
 
     @Test
