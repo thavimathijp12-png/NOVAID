@@ -6,11 +6,21 @@ export const userService = {
     return withDataSource(
       (store) => store.updateProfile(userId, payload),
       async () => {
-        const { data } = await axiosClient.put('/users/me', {
+        const body = {
           fullName: payload.fullName,
           phone: payload.phone,
           city: payload.city,
-        });
+        };
+        if (typeof payload.emailNotifications === 'boolean') {
+          body.emailNotifications = payload.emailNotifications;
+        }
+        if (typeof payload.recoveryAlerts === 'boolean') {
+          body.recoveryAlerts = payload.recoveryAlerts;
+        }
+        if (typeof payload.privacyMaskContact === 'boolean') {
+          body.privacyMaskContact = payload.privacyMaskContact;
+        }
+        const { data } = await axiosClient.put('/users/me', body);
         return data;
       }
     );

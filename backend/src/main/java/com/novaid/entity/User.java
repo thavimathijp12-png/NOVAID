@@ -45,6 +45,15 @@ public class User extends BaseAuditEntity {
     @Column(name = "active", nullable = false)
     private boolean active = true;
 
+    @Column(name = "email_notifications", nullable = false)
+    private boolean emailNotifications = true;
+
+    @Column(name = "recovery_alerts", nullable = false)
+    private boolean recoveryAlerts = true;
+
+    @Column(name = "privacy_mask_contact", nullable = false)
+    private boolean privacyMaskContact = true;
+
     public Long getId() {
         return id;
     }
@@ -103,5 +112,29 @@ public class User extends BaseAuditEntity {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    public boolean isEmailNotifications() {
+        return emailNotifications;
+    }
+
+    public void setEmailNotifications(boolean emailNotifications) {
+        this.emailNotifications = emailNotifications;
+    }
+
+    public boolean isRecoveryAlerts() {
+        return recoveryAlerts;
+    }
+
+    public void setRecoveryAlerts(boolean recoveryAlerts) {
+        this.recoveryAlerts = recoveryAlerts;
+    }
+
+    public boolean isPrivacyMaskContact() {
+        return privacyMaskContact;
+    }
+
+    public void setPrivacyMaskContact(boolean privacyMaskContact) {
+        this.privacyMaskContact = privacyMaskContact;
     }
 }

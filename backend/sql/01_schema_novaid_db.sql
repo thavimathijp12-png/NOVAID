@@ -9,9 +9,12 @@ CREATE TABLE IF NOT EXISTS users (
     active BIT(1) NOT NULL,
     city VARCHAR(100) NULL,
     email VARCHAR(180) NOT NULL,
+    email_notifications BIT(1) NOT NULL DEFAULT b'1',
     full_name VARCHAR(120) NOT NULL,
     password VARCHAR(255) NOT NULL,
     phone VARCHAR(30) NULL,
+    privacy_mask_contact BIT(1) NOT NULL DEFAULT b'1',
+    recovery_alerts BIT(1) NOT NULL DEFAULT b'1',
     role ENUM('ADMIN', 'USER') NOT NULL,
     PRIMARY KEY (id),
     UNIQUE KEY idx_users_email (email)

@@ -17,8 +17,18 @@ public record UpdateProfileRequest(
         String phone,
 
         @Size(max = 100, message = "City must not exceed 100 characters.")
-        String city
+        String city,
+
+        Boolean emailNotifications,
+
+        Boolean recoveryAlerts,
+
+        Boolean privacyMaskContact
 ) {
+    public UpdateProfileRequest(String fullName, String phone, String city) {
+        this(fullName, phone, city, null, null, null);
+    }
+
     public UpdateProfileRequest {
         fullName = DtoNormalizationSupport.trim(fullName);
         phone = DtoNormalizationSupport.trimToNull(phone);

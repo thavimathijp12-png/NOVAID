@@ -82,7 +82,10 @@ NOVAID/
 │   ├── README.md                     # Backend env & initial ADMIN bootstrap guide
 │   ├── pom.xml
 │   ├── sql/
-│   │   └── init_novaid_db.sql        # MySQL 8 schema creation script (novaid_db)
+│   │   ├── init_novaid_db.sql        # MySQL 8 schema creation script (novaid_db)
+│   │   ├── 01_schema_novaid_db.sql   # Idempotent baseline DDL matching JPA entities
+│   │   ├── 02_user_preferences.sql   # Idempotent additive user preference migration
+│   │   └── verify_schema.sql         # Read-only INFORMATION_SCHEMA verification queries
 │   └── src/
 │       ├── main/
 │       │   ├── java/com/novaid/
@@ -164,7 +167,13 @@ Or via CLI:
 mysql -u <your_mysql_username> -p < backend/sql/init_novaid_db.sql
 ```
 
-This creates `novaid_db` with `utf8mb4` / `utf8mb4_unicode_ci`. Hibernate creates/updates the five normalized tables (`users`, `digital_items`, `recovery_requests`, `notifications`, `activity_logs`) automatically on startup.
+This creates `novaid_db` with `utf8mb4` / `utf8mb4_unicode_ci`. For explicit DDL provisioning or upgrades before booting with `JPA_DDL_AUTO=validate`, apply the idempotent SQL scripts in `backend/sql/`:
+
+```powershell
+mysql -u <your_mysql_username> -p novaid_db < backend/sql/01_schema_novaid_db.sql
+mysql -u <your_mysql_username> -p novaid_db < backend/sql/02_user_preferences.sql
+mysql -u <your_mysql_username> -p novaid_db < backend/sql/verify_schema.sql
+```
 
 ### 2. Configure Backend Environment (`backend/.env`)
 
@@ -249,7 +258,7 @@ All protected routes require `Authorization: Bearer <jwt>`. List endpoints retur
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
 | `GET` | `/api/users/me` | Fetch current authenticated user profile |
-| `PUT` | `/api/users/me` | Update `fullName`, `phone`, and `city` |
+| `PUT` | `/api/users/me` | Update `fullName`, `phone`, `city`, and persistent `emailNotifications` / `recoveryAlerts` / `privacyMaskContact` settings |
 | `PUT` | `/api/users/me/password` | Change password after verifying current password |
 | `GET` | `/api/dashboard/summary` | Aggregated item counts, recovery breakdown, recent items, recent activity |
 | `GET` | `/api/notifications` | Paginated notifications (`unreadOnly`, `page`, `size`, `sortDir`) |
@@ -298,7 +307,7 @@ All protected routes require `Authorization: Bearer <jwt>`. List endpoints retur
 cd backend
 mvn test -B
 ```
-Verified **75/75 passing** across authentication, JWT startup validation, CRUD/IDOR protection, image validation, ZXing QR generation/rotation, Lost Mode, recovery anti-spam/lifecycle, notifications, dashboard analytics, admin role controls, and comprehensive API integration tests.
+Verified **99+ automated tests passing** across authentication, IP rate limiting, security headers, JWT startup validation, CRUD/IDOR protection, atomic image upload cleanup, ZXing QR generation/rotation, Lost Mode, recovery anti-spam/lifecycle, notifications, optimized `GROUP BY` dashboard/admin analytics, JPA specification persistence, and comprehensive API integration tests.
 
 ### Frontend API Integration Suite & Production Build
 ```powershell

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { KeyRound, ShieldCheck, RotateCcw } from 'lucide-react';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Card, CardHeader } from '../../components/common/Card';
@@ -13,17 +13,7 @@ import { extractApiError } from '../../api/axiosClient';
 import { isMockMode } from '../../config/env';
 import { getMockStore } from '../../services/dataMode';
 
-const PREFS_KEY_PREFIX = 'novaid_ui_prefs_';
-
-function loadSavedPrefs(user) {
-  if (!isMockMode() && user?.id) {
-    try {
-      const raw = localStorage.getItem(`${PREFS_KEY_PREFIX}${user.id}`);
-      if (raw) return JSON.parse(raw);
-    } catch {
-      // ignore invalid JSON
-    }
-  }
+function extractPrefs(user) {
   return {
     emailNotifications: user?.emailNotifications !== false,
     recoveryAlerts: user?.recoveryAlerts !== false,
@@ -35,8 +25,12 @@ export function SettingsPage() {
   const { user, updateSessionUser, logout } = useAuth();
   const { showToast } = useToast();
 
-  const [prefs, setPrefs] = useState(() => loadSavedPrefs(user));
+  const [prefs, setPrefs] = useState(() => extractPrefs(user));
   const [savingPrefs, setSavingPrefs] = useState(false);
+
+  useEffect(() => {
+    setPrefs(extractPrefs(user));
+  }, [user]);
 
   const [passwords, setPasswords] = useState({
     currentPassword: '',
@@ -47,19 +41,17 @@ export function SettingsPage() {
   const [savingPwd, setSavingPwd] = useState(false);
 
   const handleSavePrefs = async () => {
+    if (!user) return;
     setSavingPrefs(true);
     try {
-      if (isMockMode()) {
-        const updated = await userService.updateProfile(user.id, {
-          fullName: user.fullName,
-          phone: user.phone,
-          city: user.city,
-          ...prefs,
-        });
-        updateSessionUser(updated);
-      } else if (user?.id) {
-        localStorage.setItem(`${PREFS_KEY_PREFIX}${user.id}`, JSON.stringify(prefs));
-      }
+      const updated = await userService.updateProfile(user.id, {
+        fullName: user.fullName,
+        phone: user.phone ?? '',
+        city: user.city ?? '',
+        ...prefs,
+      });
+      updateSessionUser(updated);
+      setPrefs(extractPrefs(updated));
       showToast({
         type: 'success',
         title: 'Preferences Saved',
