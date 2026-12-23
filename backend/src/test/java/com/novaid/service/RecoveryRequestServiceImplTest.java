@@ -240,4 +240,26 @@ class RecoveryRequestServiceImplTest {
                 "alex@novaid.io", 701L, new UpdateRecoveryStatusRequest(RecoveryStatus.REJECTED, null)))
                 .isInstanceOf(BadRequestException.class);
     }
+
+    @Test
+    void validatesPaginationSortAndRejectsMalformedPublicTokenSubmission() {
+        when(userRepository.findByEmailIgnoreCase("alex@novaid.io")).thenReturn(Optional.of(owner));
+
+        assertThatThrownBy(() -> recoveryService.submitPublicRecoveryRequest(new SubmitRecoveryRequest(
+                "bad token!", "Jordan", "finder@example.com", null, null, "Found near reception.")))
+                .isInstanceOf(BadRequestException.class);
+
+        assertThatThrownBy(() -> recoveryService.listMyRecoveryRequests(
+                "alex@novaid.io", null, null, -1, 10, "createdAt", "desc"))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> recoveryService.listMyRecoveryRequests(
+                "alex@novaid.io", null, null, 0, 101, "createdAt", "desc"))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> recoveryService.listMyRecoveryRequests(
+                "alex@novaid.io", null, null, 0, 10, "secret", "desc"))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> recoveryService.listMyRecoveryRequests(
+                "alex@novaid.io", "BOGUS_STATUS", null, 0, 10, "createdAt", "desc"))
+                .isInstanceOf(BadRequestException.class);
+    }
 }

@@ -369,4 +369,29 @@ class DigitalItemServiceImplTest {
             TransactionSynchronizationManager.clearSynchronization();
         }
     }
+
+    @Test
+    void validatesListBoundsSortAndCrossUserDeleteRejection() {
+        DigitalItem owned = new DigitalItem();
+        ReflectionTestUtils.setField(owned, "id", 81L);
+        owned.setOwner(owner);
+        owned.setName("Travel Camera");
+        owned.setCategory(ItemCategory.OTHER_PERSONAL_BELONGINGS);
+
+        when(userRepository.findByEmailIgnoreCase("alex@novaid.io")).thenReturn(Optional.of(owner));
+        when(userRepository.findByEmailIgnoreCase("marcus@novaid.io")).thenReturn(Optional.of(otherUser));
+        when(itemRepository.findById(81L)).thenReturn(Optional.of(owned));
+
+        assertThatThrownBy(() -> itemService.deleteMyItem("marcus@novaid.io", 81L))
+                .isInstanceOf(UnauthorizedOperationException.class);
+
+        assertThatThrownBy(() -> itemService.listMyItems("alex@novaid.io", null, null, null, -1, 10, "name", "asc"))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> itemService.listMyItems("alex@novaid.io", null, null, null, 0, 200, "name", "asc"))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> itemService.listMyItems("alex@novaid.io", null, null, null, 0, 10, "invalidField", "asc"))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> itemService.listMyItems("alex@novaid.io", null, null, null, 0, 10, "name", "sideways"))
+                .isInstanceOf(BadRequestException.class);
+    }
 }
