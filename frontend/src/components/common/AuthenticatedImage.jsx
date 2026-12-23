@@ -44,5 +44,5 @@ export function AuthenticatedImage({ src, alt, className = '' }) {
     return null;
   }
 
-  return <img src={resolvedSrc} alt={alt} className={className} />;
+  return <img src={resolvedSrc} alt={alt} loading="lazy" decoding="async" className={className} />;
 }
