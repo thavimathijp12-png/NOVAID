@@ -2,6 +2,7 @@ package com.novaid.controller;
 
 import com.novaid.dto.PublicQrItemResponse;
 import com.novaid.service.DigitalItemService;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,6 +21,9 @@ public class PublicQrController {
 
     @GetMapping("/{publicToken}")
     public ResponseEntity<PublicQrItemResponse> resolveQrToken(@PathVariable String publicToken) {
-        return ResponseEntity.ok(digitalItemService.resolvePublicQr(publicToken));
+        PublicQrItemResponse payload = digitalItemService.resolvePublicQr(publicToken);
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore().mustRevalidate())
+                .body(payload);
     }
 }
