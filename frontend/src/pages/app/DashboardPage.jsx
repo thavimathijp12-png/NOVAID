@@ -85,7 +85,11 @@ export function DashboardPage() {
       ) : (
         <div className="space-y-6">
           {/* KPI Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+          <div
+            role="region"
+            aria-label="Vault KPI Metrics"
+            className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4"
+          >
             <StatCard
               label="Total Registered"
               value={summary.totalItems}
