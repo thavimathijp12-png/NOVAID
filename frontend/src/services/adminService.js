@@ -148,4 +148,40 @@ export const adminService = {
       }
     );
   },
+
+  async exportActivityLogsCsv(filters = {}) {
+    return withDataSource(
+      async (store) => {
+        const list = await store.getAdminActivityLogs();
+        const escapeCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const lines = [
+          'id,timestamp,action,actorEmail,actorUserId,target,detail',
+          ...list.map((entry) =>
+            [
+              entry.id,
+              entry.timestamp,
+              entry.action,
+              entry.actorEmail,
+              entry.actorUserId ?? '',
+              entry.target,
+              entry.detail,
+            ]
+              .map(escapeCell)
+              .join(',')
+          ),
+        ];
+        return new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      },
+      async () => {
+        const params = {};
+        if (filters.action && filters.action !== 'ALL') params.action = filters.action;
+        if (filters.search?.trim()) params.search = filters.search.trim();
+        const { data } = await axiosClient.get('/admin/activity-logs/export', {
+          params,
+          responseType: 'blob',
+        });
+        return data;
+      }
+    );
+  },
 };

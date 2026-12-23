@@ -25,6 +25,8 @@ import com.novaid.repository.UserRepository;
 import com.novaid.repository.UserSpecifications;
 import com.novaid.service.ActivityLogService;
 import com.novaid.service.AdminService;
+import com.novaid.util.CsvExportUtil;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -205,6 +207,32 @@ public class AdminServiceImpl implements AdminService {
     @Transactional(readOnly = true)
     public PagedResponse<ActivityLogResponse> listActivityLogs(String action, String search, int page, int size) {
         return activityLogService.listLogs(action, search, page, size);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public byte[] exportActivityLogsCsv(String action, String search) {
+        List<String> headers = List.of(
+                "id", "timestamp", "action", "actorEmail", "actorUserId", "target", "detail");
+        List<List<String>> rows = new ArrayList<>();
+        int maxPages = 5;
+        for (int page = 0; page < maxPages; page++) {
+            PagedResponse<ActivityLogResponse> chunk = activityLogService.listLogs(action, search, page, 100);
+            for (ActivityLogResponse entry : chunk.content()) {
+                rows.add(List.of(
+                        entry.id() == null ? "" : String.valueOf(entry.id()),
+                        entry.timestamp() == null ? "" : entry.timestamp().toString(),
+                        entry.action() == null ? "" : entry.action(),
+                        entry.actorEmail() == null ? "" : entry.actorEmail(),
+                        entry.actorUserId() == null ? "" : String.valueOf(entry.actorUserId()),
+                        entry.target() == null ? "" : entry.target(),
+                        entry.detail() == null ? "" : entry.detail()));
+            }
+            if (chunk.last() || chunk.content().isEmpty()) {
+                break;
+            }
+        }
+        return CsvExportUtil.toUtf8Csv(headers, rows);
     }
 
     private Role parseOptionalRole(String role) {
