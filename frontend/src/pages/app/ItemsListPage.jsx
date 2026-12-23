@@ -108,6 +108,7 @@ export function ItemsListPage() {
           <div className="md:col-span-5">
             <Input
               icon={Search}
+              aria-label="Search digital items"
               placeholder="Search by name, brand, model, or asset ID..."
               value={search}
               onChange={(e) => {
