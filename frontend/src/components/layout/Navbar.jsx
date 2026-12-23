@@ -91,6 +91,8 @@ export function Navbar() {
           type="button"
           className="md:hidden p-2 rounded-lg text-[#C0C0C0] hover:text-white hover:bg-white/5"
           onClick={() => setMobileOpen((v) => !v)}
+          aria-expanded={mobileOpen}
+          aria-controls="mobile-primary-nav"
           aria-label="Toggle navigation menu"
         >
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -98,7 +100,10 @@ export function Navbar() {
       </div>
 
       {mobileOpen && (
-        <div className="md:hidden border-t border-[#C0C0C0]/12 bg-[#10131B] px-4 py-4 space-y-3">
+        <div
+          id="mobile-primary-nav"
+          className="md:hidden border-t border-[#C0C0C0]/12 bg-[#10131B] px-4 py-4 space-y-3"
+        >
           <div className="flex flex-col space-y-2.5">
             <NavLink to="/" end className={navLinkClass} onClick={() => setMobileOpen(false)}>
               Home
