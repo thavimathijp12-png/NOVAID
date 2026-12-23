@@ -139,7 +139,11 @@ export function RecoveryRequestDetailsPage() {
             </div>
           </dl>
 
-          <div className="p-4 rounded-xl bg-[#0B0B0D] border border-[#C0C0C0]/12">
+          <div
+            role="region"
+            aria-label="Finder message"
+            className="p-4 rounded-xl bg-[#0B0B0D] border border-[#C0C0C0]/12"
+          >
             <p className="text-xs text-[#8B8B93] mb-1.5">Finder Message</p>
             <p className="text-sm text-[#E5E7EB] leading-relaxed">{request.message}</p>
           </div>
