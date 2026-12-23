@@ -114,4 +114,25 @@ class AuthServiceImplTest {
         assertThatThrownBy(() -> authService.login(new LoginRequest("suspended@novaid.io", "User@1234")))
                 .isInstanceOf(UnauthorizedOperationException.class);
     }
+
+    @Test
+    void loginNormalizesEmailAndThrowsGenericErrorForUnknownAccount() {
+        User existing = new User();
+        existing.setFullName("Alex Mercer");
+        existing.setEmail("alex@novaid.io");
+        existing.setPassword(passwordEncoder.encode("User@1234"));
+        existing.setRole(Role.USER);
+        existing.setActive(true);
+
+        when(userRepository.findByEmailIgnoreCase("alex@novaid.io")).thenReturn(Optional.of(existing));
+        when(userRepository.findByEmailIgnoreCase("nobody@novaid.io")).thenReturn(Optional.empty());
+
+        AuthResponse response = authService.login(new LoginRequest("  ALEX@Novaid.io ", "User@1234"));
+        assertThat(response.token()).isNotBlank();
+        assertThat(response.user().email()).isEqualTo("alex@novaid.io");
+
+        assertThatThrownBy(() -> authService.login(new LoginRequest("nobody@novaid.io", "User@1234")))
+                .isInstanceOf(InvalidCredentialsException.class)
+                .hasMessage("Invalid email or password.");
+    }
 }
