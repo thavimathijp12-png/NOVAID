@@ -24,4 +24,6 @@ public interface NotificationService {
     NotificationResponse markAsRead(String ownerEmail, Long notificationId);
 
     int markAllAsRead(String ownerEmail);
+
+    int clearReadNotifications(String ownerEmail);
 }

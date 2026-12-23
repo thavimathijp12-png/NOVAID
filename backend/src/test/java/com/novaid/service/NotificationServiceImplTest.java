@@ -96,4 +96,14 @@ class NotificationServiceImplTest {
         assertThatThrownBy(() -> notificationService.listMyNotifications("alex@novaid.io", null, 0, 10, "sideways"))
                 .isInstanceOf(BadRequestException.class);
     }
+
+    @Test
+    void clearReadNotificationsDeletesOnlyCallerReadItems() {
+        when(userRepository.findByEmailIgnoreCase("alex@novaid.io")).thenReturn(Optional.of(owner));
+        when(notificationRepository.deleteReadByUserId(1L)).thenReturn(4);
+
+        int deleted = notificationService.clearReadNotifications("ALEX@novaid.io");
+        assertThat(deleted).isEqualTo(4);
+        verify(notificationRepository).deleteReadByUserId(1L);
+    }
 }

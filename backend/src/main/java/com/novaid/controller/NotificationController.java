@@ -9,6 +9,7 @@ import com.novaid.service.NotificationService;
 import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -56,5 +57,13 @@ public class NotificationController {
         int updated = notificationService.markAllAsRead(principal.getUsername());
         return ResponseEntity.ok(
                 ApiResponse.ok("All notifications marked as read.", Map.of("updatedCount", updated)));
+    }
+
+    @DeleteMapping("/read")
+    public ResponseEntity<ApiResponse<Map<String, Integer>>> clearReadNotifications(
+            @AuthenticationPrincipal UserPrincipal principal) {
+        int deleted = notificationService.clearReadNotifications(principal.getUsername());
+        return ResponseEntity.ok(
+                ApiResponse.ok("Read notifications cleared.", Map.of("deletedCount", deleted)));
     }
 }

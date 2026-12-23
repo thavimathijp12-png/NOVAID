@@ -102,6 +102,13 @@ public class NotificationServiceImpl implements NotificationService {
         return notificationRepository.markAllAsReadByUserId(caller.getId(), Instant.now());
     }
 
+    @Override
+    @Transactional
+    public int clearReadNotifications(String ownerEmail) {
+        User caller = findUserByEmail(ownerEmail);
+        return notificationRepository.deleteReadByUserId(caller.getId());
+    }
+
     private User findUserByEmail(String email) {
         String normalized = email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
         return userRepository.findByEmailIgnoreCase(normalized)
