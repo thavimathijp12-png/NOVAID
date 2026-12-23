@@ -100,7 +100,7 @@ export function RegisterPage() {
         <Card className="p-6 space-y-5">
           <ErrorBanner title="Registration Error" message={submitError} />
 
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate aria-busy={loading}>
             <Input
               label="Full Name"
               name="fullName"

@@ -82,7 +82,7 @@ export function LoginPage() {
         <Card className="p-6 space-y-5">
           <ErrorBanner title="Authentication Failed" message={submitError} />
 
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate aria-busy={loading}>
             <Input
               label="Email Address"
               name="email"
