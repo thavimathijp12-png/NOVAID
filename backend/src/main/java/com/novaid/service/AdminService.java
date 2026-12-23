@@ -23,4 +23,6 @@ public interface AdminService {
             String status, String search, int page, int size, String sortBy, String sortDir);
 
     PagedResponse<ActivityLogResponse> listActivityLogs(String action, String search, int page, int size);
+
+    byte[] exportActivityLogsCsv(String action, String search);
 }

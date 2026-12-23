@@ -10,6 +10,10 @@ import com.novaid.dto.PagedResponse;
 import com.novaid.security.UserPrincipal;
 import com.novaid.service.AdminService;
 import java.util.Map;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -94,5 +98,18 @@ public class AdminController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         return ResponseEntity.ok(adminService.listActivityLogs(action, search, page, size));
+    }
+
+    @GetMapping(value = "/activity-logs/export", produces = "text/csv")
+    public ResponseEntity<byte[]> exportActivityLogsCsv(
+            @RequestParam(required = false) String action,
+            @RequestParam(required = false) String search) {
+        byte[] csvBytes = adminService.exportActivityLogsCsv(action, search);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.parseMediaType("text/csv; charset=UTF-8"));
+        headers.setContentDisposition(
+                ContentDisposition.attachment().filename("novaid-activity-logs.csv").build());
+        headers.setCacheControl(CacheControl.noStore().mustRevalidate());
+        return ResponseEntity.ok().headers(headers).body(csvBytes);
     }
 }

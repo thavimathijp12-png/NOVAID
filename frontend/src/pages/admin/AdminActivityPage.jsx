@@ -1,24 +1,28 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Activity, Search } from 'lucide-react';
+import { Activity, Download, Search } from 'lucide-react';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Card } from '../../components/common/Card';
 import { Input } from '../../components/common/Input';
 import { Badge } from '../../components/common/Badge';
+import { Button } from '../../components/common/Button';
 import { LoadingState } from '../../components/common/LoadingState';
 import { ErrorBanner } from '../../components/common/ErrorBanner';
 import { EmptyState } from '../../components/common/EmptyState';
 import { Pagination } from '../../components/common/Pagination';
+import { useToast } from '../../context/ToastContext';
 import { adminService } from '../../services/adminService';
 import { extractApiError } from '../../api/axiosClient';
 import { formatDateTime } from '../../utils/formatters';
 
 export function AdminActivityPage() {
+  const { showToast } = useToast();
   const [logs, setLogs] = useState([]);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [totalElements, setTotalElements] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState('');
 
   const loadLogs = useCallback(async () => {
@@ -40,11 +44,50 @@ export function AdminActivityPage() {
     loadLogs();
   }, [loadLogs]);
 
+  const handleExportCsv = async () => {
+    setExporting(true);
+    try {
+      const blob = await adminService.exportActivityLogsCsv({ search });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'novaid-activity-logs.csv';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      showToast({
+        type: 'success',
+        title: 'Audit Exported',
+        message: 'Activity logs CSV downloaded.',
+      });
+    } catch (err) {
+      showToast({
+        type: 'error',
+        title: 'Export Failed',
+        message: extractApiError(err, 'Unable to export activity logs.'),
+      });
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <div>
       <PageHeader
         title="System Activity"
         description="Chronological audit trail of authentication, item registrations, Lost Mode changes, and recovery events."
+        actions={
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={exporting}
+            onClick={handleExportCsv}
+          >
+            <Download className="w-4 h-4 mr-1.5" />
+            Export CSV
+          </Button>
+        }
       />
 
       <Card className="mb-6 p-4">
