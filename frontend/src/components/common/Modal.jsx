@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useId } from 'react';
 import { X } from 'lucide-react';
 
 export function Modal({ isOpen, onClose, title, subtitle, children, size = 'md' }) {
+  const titleId = useId();
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e) => {
@@ -24,6 +25,7 @@ export function Modal({ isOpen, onClose, title, subtitle, children, size = 'md' 
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75"
       role="dialog"
       aria-modal="true"
+      aria-labelledby={title ? titleId : undefined}
       onClick={onClose}
     >
       <div
@@ -32,7 +34,9 @@ export function Modal({ isOpen, onClose, title, subtitle, children, size = 'md' 
       >
         <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-[#C0C0C0]/12">
           <div>
-            <h3 className="text-base font-semibold text-white">{title}</h3>
+            <h3 id={titleId} className="text-base font-semibold text-white">
+              {title}
+            </h3>
             {subtitle && <p className="text-xs text-[#8B8B93] mt-0.5">{subtitle}</p>}
           </div>
           <button

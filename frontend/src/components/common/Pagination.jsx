@@ -5,7 +5,10 @@ export function Pagination({ page = 0, totalPages = 0, totalElements = 0, onPage
   if (!totalPages || totalPages <= 1) return null;
 
   return (
-    <div className="mt-5 flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#10131B] border border-[#C0C0C0]/12 text-xs text-[#8B8B93]">
+    <nav
+      aria-label="Pagination"
+      className="mt-5 flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#10131B] border border-[#C0C0C0]/12 text-xs text-[#8B8B93]"
+    >
       <span>
         Page <strong className="text-white">{page + 1}</strong> of{' '}
         <strong className="text-white">{totalPages}</strong> &middot;{' '}
@@ -16,6 +19,7 @@ export function Pagination({ page = 0, totalPages = 0, totalElements = 0, onPage
           variant="secondary"
           size="sm"
           icon={ChevronLeft}
+          aria-label="Previous page"
           disabled={page <= 0}
           onClick={() => onPageChange(page - 1)}
         >
@@ -24,13 +28,14 @@ export function Pagination({ page = 0, totalPages = 0, totalElements = 0, onPage
         <Button
           variant="secondary"
           size="sm"
+          aria-label="Next page"
           disabled={page >= totalPages - 1}
           onClick={() => onPageChange(page + 1)}
         >
           Next
-          <ChevronRight className="h-3.5 w-3.5" />
+          <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
         </Button>
       </div>
-    </div>
+    </nav>
   );
 }
