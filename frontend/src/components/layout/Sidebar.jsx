@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { NavLink, Link } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -20,6 +21,17 @@ import { useAuth } from '../../context/AuthContext';
 
 export function Sidebar({ unreadCount = 0, mobileOpen = false, onClose }) {
   const { isAdmin } = useAuth();
+
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const handleKey = (event) => {
+      if (event.key === 'Escape') {
+        onClose?.();
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [mobileOpen, onClose]);
 
   const userLinks = [
     { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -73,7 +85,7 @@ export function Sidebar({ unreadCount = 0, mobileOpen = false, onClose }) {
           <p className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-widest text-[#8B8B93]">
             Workspace
           </p>
-          <nav className="space-y-1">
+          <nav aria-label="Workspace navigation" className="space-y-1">
             {userLinks.map((item) => {
               const Icon = item.icon;
               return (
@@ -98,7 +110,7 @@ export function Sidebar({ unreadCount = 0, mobileOpen = false, onClose }) {
             <p className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-widest text-[#C0C0C0]">
               Admin Console
             </p>
-            <nav className="space-y-1">
+            <nav aria-label="Admin console navigation" className="space-y-1">
               {adminLinks.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -139,7 +151,13 @@ export function Sidebar({ unreadCount = 0, mobileOpen = false, onClose }) {
 
       {/* Mobile drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex no-print">
+        <div
+          id="mobile-navigation-drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
+          className="fixed inset-0 z-50 lg:hidden flex no-print"
+        >
           <div className="fixed inset-0 bg-black/75" onClick={onClose} />
           <div className="relative z-10 flex">{content}</div>
         </div>

@@ -50,6 +50,8 @@ export function AppLayout() {
               onClick={() => setMobileOpen(true)}
               className="lg:hidden p-2 rounded-lg text-[#C0C0C0] hover:text-white hover:bg-white/5"
               aria-label="Open navigation menu"
+              aria-expanded={mobileOpen}
+              aria-controls="mobile-navigation-drawer"
             >
               <Menu className="h-5 w-5" />
             </button>
