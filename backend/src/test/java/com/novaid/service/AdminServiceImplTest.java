@@ -9,14 +9,20 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.novaid.dto.ActivityLogResponse;
+import com.novaid.dto.AdminItemSummaryResponse;
 import com.novaid.dto.AdminOverviewResponse;
+import com.novaid.dto.AdminRecoverySummaryResponse;
 import com.novaid.dto.AdminUserSummaryResponse;
 import com.novaid.dto.PagedResponse;
+import com.novaid.entity.DigitalItem;
+import com.novaid.entity.ItemCategory;
 import com.novaid.entity.ItemStatus;
+import com.novaid.entity.RecoveryRequest;
 import com.novaid.entity.RecoveryStatus;
 import com.novaid.entity.Role;
 import com.novaid.entity.User;
 import com.novaid.exception.BadRequestException;
+import com.novaid.exception.ResourceNotFoundException;
 import com.novaid.repository.DigitalItemRepository;
 import com.novaid.repository.DigitalItemRepository.ItemStatusCount;
 import com.novaid.repository.RecoveryRequestRepository;
@@ -155,6 +161,72 @@ class AdminServiceImplTest {
                 "USER_STATUS_UPDATED",
                 "alex@novaid.io",
                 "Set user account status to SUSPENDED.");
+
+        AdminUserSummaryResponse reactivated = adminService.toggleUserStatus("admin@novaid.io", 2L);
+        assertThat(reactivated.active()).isTrue();
+        assertThat(reactivated.status()).isEqualTo("ACTIVE");
+
+        when(userRepository.findById(999L)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> adminService.toggleUserStatus("admin@novaid.io", 999L))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void listItemsRecoveryRequestsAndActivityLogsValidateFiltersAndBounds() {
+        DigitalItem item = new DigitalItem();
+        ReflectionTestUtils.setField(item, "id", 10L);
+        item.setOwner(member);
+        item.setName("Laptop Pro");
+        item.setCategory(ItemCategory.LAPTOPS);
+        item.setStatus(ItemStatus.LOST);
+        item.setLostModeActive(true);
+        item.setUniqueItemCode("NVD-LP-101010");
+        item.setPublicToken("tok_item_10");
+        item.setBrand("Apple");
+        item.setModel("M3");
+        item.setDescription("Work laptop");
+
+        RecoveryRequest request = new RecoveryRequest();
+        ReflectionTestUtils.setField(request, "id", 20L);
+        request.setItem(item);
+        request.setOwner(member);
+        request.setFinderName("Sam");
+        request.setFinderEmail("sam@example.org");
+        request.setMessage("Found laptop at cafe.");
+        request.setSubmittedPublicToken("tok_item_10");
+        request.setSubmissionFingerprint("fp");
+        request.setStatus(RecoveryStatus.PENDING);
+
+        when(itemRepository.findAll(
+                ArgumentMatchers.<Specification<DigitalItem>>any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(item)));
+        when(recoveryRequestRepository.findAll(
+                ArgumentMatchers.<Specification<RecoveryRequest>>any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(request)));
+        when(activityLogService.listLogs("ALL", "laptop", 0, 20))
+                .thenReturn(new PagedResponse<>(List.of(), 0, 20, 0, 0, true, true));
+
+        PagedResponse<AdminItemSummaryResponse> items = adminService.listItems(
+                "laptop", "LAPTOPS", "LOST", 0, 20, "name", "asc");
+        assertThat(items.totalElements()).isEqualTo(1L);
+        assertThat(items.content().get(0).uniqueItemCode()).isEqualTo("NVD-LP-101010");
+
+        PagedResponse<AdminRecoverySummaryResponse> recoveries = adminService.listRecoveryRequests(
+                "PENDING", "Sam", 0, 20, "createdAt", "desc");
+        assertThat(recoveries.totalElements()).isEqualTo(1L);
+        assertThat(recoveries.content().get(0).finderName()).isEqualTo("Sam");
+
+        adminService.listActivityLogs("ALL", "laptop", 0, 20);
+        verify(activityLogService).listLogs("ALL", "laptop", 0, 20);
+
+        assertThatThrownBy(() -> adminService.listItems(null, null, null, 0, 0, "createdAt", "desc"))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> adminService.listItems(null, null, null, 0, 101, "createdAt", "desc"))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> adminService.listItems(null, null, null, 0, 20, "createdAt", "diagonal"))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> adminService.listRecoveryRequests("INVALID_STATE", null, 0, 20, "createdAt", "desc"))
+                .isInstanceOf(BadRequestException.class);
     }
 
     private ItemStatusCount itemStatusCount(ItemStatus status, long total) {
