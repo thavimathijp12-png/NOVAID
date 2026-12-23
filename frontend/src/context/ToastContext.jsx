@@ -1,7 +1,6 @@
-import { createContext, useCallback, useContext, useState } from 'react';
+import { useCallback, useContext, useState } from 'react';
 import { ToastContainer } from '../components/common/ToastContainer';
-
-const ToastContext = createContext(null);
+import { ToastContext } from './toastContextObject';
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);

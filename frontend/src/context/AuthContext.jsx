@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { useCallback, useContext, useEffect, useState } from 'react';
 import {
   clearStoredAuth,
   getStoredSessionUser,
@@ -8,8 +8,7 @@ import {
 import { authService } from '../services/authService';
 import { ROLES } from '../constants/domain';
 import { isMockMode } from '../config/env';
-
-const AuthContext = createContext(null);
+import { AuthContext } from './authContextObject';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => getStoredSessionUser());
