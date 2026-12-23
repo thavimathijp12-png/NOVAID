@@ -38,9 +38,10 @@ export function formatRelativeTime(isoString) {
 }
 
 export function getPublicRecoveryUrl(publicToken) {
-  if (!publicToken) return '';
+  if (!publicToken || !String(publicToken).trim()) return '';
+  const safeToken = String(publicToken).trim();
   if (typeof window !== 'undefined' && window.location?.origin) {
-    return `${window.location.origin}/recover/${publicToken}`;
+    return `${window.location.origin}/recover/${safeToken}`;
   }
-  return `/recover/${publicToken}`;
+  return `/recover/${safeToken}`;
 }
