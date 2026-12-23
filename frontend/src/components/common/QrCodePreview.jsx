@@ -91,6 +91,7 @@ export function QrCodePreview({
           alt="NOVAID Recovery QR Code"
           width={size}
           height={size}
+          decoding="async"
           className="block rounded"
         />
       </div>
@@ -108,7 +109,7 @@ export function QrCodePreview({
         viewBox={`0 0 ${gridSize} ${gridSize}`}
         xmlns="http://www.w3.org/2000/svg"
         role="img"
-        aria-label="NOVAID QR Code Preview"
+        aria-label={`NOVAID QR Code Preview for ${value || 'NOVAID'}`}
       >
         <rect width={gridSize} height={gridSize} fill="#FFFFFF" />
         {matrix.map((row, r) =>

@@ -190,7 +190,12 @@ export function PublicQrFinderPage({ demoMode = false }) {
               open a live item.
             </p>
           </div>
-          <form onSubmit={handleTokenLookup} className="flex items-center gap-2 shrink-0">
+          <form
+            onSubmit={handleTokenLookup}
+            role="search"
+            aria-label="Verify QR Token"
+            className="flex items-center gap-2 shrink-0"
+          >
             <input
               type="text"
               value={lookupToken}
