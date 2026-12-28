@@ -323,3 +323,14 @@ cd frontend
 $env:NOVAID_LIVE_E2E = "true"
 npm test
 ```
+
+---
+
+## Team & Contributors
+
+| Contributor | GitHub Profile | Module Ownership & Responsibilities |
+| :--- | :--- | :--- |
+| **Thavimathi** | [@thavimathijp12-png](https://github.com/thavimathijp12-png) | Frontend Architecture, React UI/UX, API Integration, End-to-End QA & Repository Maintainer |
+| **Varshini** | [@varshinisathasivam](https://github.com/varshinisathasivam) | Backend Security, Rate Limiting, Validation, Admin CSV Export, API/Security Docs & UI Accessibility/Testing |
+| **Kirubhashree S** | [@kirubhashree06](https://github.com/kirubhashree06) | MySQL 8 Schema & Migrations, Query Optimization, Persistence/Integration Testing & Deployment Docs |
+
